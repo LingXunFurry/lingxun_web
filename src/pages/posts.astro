@@ -1,21 +1,21 @@
 ---
 import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
-import SceneOrnament from '../components/SceneOrnament.astro';
+import InteriorTitleCard from '../components/InteriorTitleCard.astro';
 import { postTagLabel } from '../lib/postLabels';
+import { mobilePostSummary } from '../lib/postSummary';
 
 const allPosts = await getCollection('posts');
 const sortedPosts = allPosts.sort((a, b) => new Date(b.data.date.replace(/\./g, '-')).valueOf() - new Date(a.data.date.replace(/\./g, '-')).valueOf());
 ---
 
 <Layout title="最近手记 | 凌巽的酒馆" titleKey="site.posts_title">
-    <main class="archive-page" aria-labelledby="posts-title">
-        <SceneOrnament kind="notice" />
-        <header class="site-container archive-page__header" data-reveal>
+    <main class="archive-page pixel-interior" aria-labelledby="posts-title">
+        <InteriorTitleCard class="site-container archive-page__header" scene="posts">
             <div class="eyebrow">最近手记 / Tavern Notes</div>
             <h1 id="posts-title" class="section-title">公告板上的<em>新消息</em></h1>
             <p class="section-copy">旅途、活动和网站更新会先写成一张手记，贴在酒馆门口，留给后来进门的人。</p>
-        </header>
+        </InteriorTitleCard>
 
         <section class="site-container archive-page__list" aria-live="polite">
             <form id="post-search-form" class="post-search" role="search" data-reveal style="--reveal-delay: 60ms">
@@ -37,7 +37,7 @@ const sortedPosts = allPosts.sort((a, b) => new Date(b.data.date.replace(/\./g, 
                         <div class="post-card__body">
                             <div class="post-card__meta"><span class="meta">{post.data.date}</span><span class="tag">{postTagLabel(post.data.tag)}</span></div>
                             <h2>{post.data.title}</h2>
-                            <p>{post.data.desc}</p>
+                            <p class="post-card__summary"><span class="post-card__summary-full">{post.data.desc}</span><span class="post-card__summary-mobile">{mobilePostSummary(post.data.desc)}</span></p>
                             <span class="post-card__more">阅读手记 <span aria-hidden="true">→</span></span>
                         </div>
                     </a>
@@ -57,6 +57,7 @@ const sortedPosts = allPosts.sort((a, b) => new Date(b.data.date.replace(/\./g, 
     import { escapeHtml, fetchRequired as fetchPublic, initPublicContent, imageAttributes, type PublicPost } from '../lib/publicContent';
 
     import { postTagLabel } from '../lib/postLabels';
+    import { mobilePostSummary } from '../lib/postSummary';
     import { loadSiteContent, siteText, siteFormat } from '../lib/siteContent';
 
     const initPostsPage = async () => {
@@ -112,7 +113,7 @@ const sortedPosts = allPosts.sort((a, b) => new Date(b.data.date.replace(/\./g, 
     function renderPostCard(post: PublicPost, index: number) {
         const coverUrl = post.cover_url || post.image_urls?.[0] || '';
         const cover = coverUrl
-            ? `<img ${imageAttributes(coverUrl, post.cover_image, '(min-width: 900px) 360px, 90vw')} alt="${escapeHtml(post.title)}" loading="lazy" decoding="async" />`
+            ? `<img ${imageAttributes(coverUrl, post.cover_image, '(min-width: 980px) 32vw, 46vw')} alt="${escapeHtml(post.title)}" loading="lazy" decoding="async" />`
             : `<span class="post-card__cover-empty">暂未配图</span>`;
         const tag = postTagLabel(post.tag);
         return `
@@ -121,7 +122,7 @@ const sortedPosts = allPosts.sort((a, b) => new Date(b.data.date.replace(/\./g, 
                 <div class="post-card__body">
                     <div class="post-card__meta"><span class="meta">${escapeHtml(post.date)}</span>${post.is_pinned ? `<span class="tag">${escapeHtml(siteText('posts.pinned', '置顶'))}</span>` : ''}<span class="tag">${escapeHtml(tag)}</span></div>
                     <h2>${escapeHtml(post.title)}</h2>
-                    <p>${escapeHtml(post.desc)}</p>
+                    <p class="post-card__summary"><span class="post-card__summary-full">${escapeHtml(post.desc)}</span><span class="post-card__summary-mobile">${escapeHtml(mobilePostSummary(post.desc))}</span></p>
                             <span class="post-card__more">${escapeHtml(siteText('posts.read', '阅读手记'))}${(post.image_urls?.length || 0) > 1 ? escapeHtml(siteFormat('posts.images_count', ' · {count} 张图', { count: post.image_urls!.length })) : ''} <span aria-hidden="true">→</span></span>
                 </div>
             </a>
@@ -134,37 +135,46 @@ const sortedPosts = allPosts.sort((a, b) => new Date(b.data.date.replace(/\./g, 
     .archive-page__header { max-width: 1180px; }
     .archive-page__header .eyebrow { color: var(--gold); }
     .archive-page__header .section-title { margin-top: 1rem; }
-    .archive-page__list { margin-top: 3.25rem; }
+    .archive-page__list { margin-top: 1.8rem; }
     .post-search { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(180px, 0.65fr) auto; align-items: end; gap: 0.75rem; margin-bottom: 1rem; padding: 0.9rem; border: 1px solid var(--line-soft); background: var(--surface-card); }
     .post-search__field { display: grid; gap: 0.35rem; color: var(--steel-soft); font-size: 0.78rem; }
     .post-search__field input { width: 100%; min-height: 44px; border: 1px solid var(--line); background: var(--ink-soft); color: var(--paper); outline: none; padding: 0.6rem 0.75rem; }
     .post-search__field input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(211, 168, 61, 0.1); }
     .post-search__summary { grid-column: 1 / -1; color: var(--steel-soft); font-family: var(--font-mono); font-size: 0.72rem; }
-    .post-list { display: grid; gap: 1rem; }
-    .post-card { display: grid; grid-template-columns: minmax(180px, 0.38fr) minmax(0, 1fr); min-height: 190px; overflow: hidden; color: var(--paper); }
-    .post-card__cover { display: grid; min-height: 190px; place-items: center; overflow: hidden; background: linear-gradient(135deg, #18263d, #0b0d10); }
-    .post-card__cover img { width: 100%; height: 100%; object-fit: cover; filter: saturate(0.65) contrast(1.05); transition: transform 500ms ease, filter 220ms ease; }
-    .post-card:hover .post-card__cover img { transform: scale(1.04); filter: saturate(0.9) contrast(1.05); }
+    .post-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .post-card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; color: var(--paper); }
+    .post-card__cover { display: grid; aspect-ratio: 16 / 10; place-items: center; overflow: hidden; background: var(--ink-blue); }
+    .post-card__cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover; transition: transform 350ms ease; }
+    .post-card:hover .post-card__cover img { transform: scale(1.035); }
     .post-card__cover-empty { color: var(--steel-soft); font-family: var(--font-serif); font-size: 0.95rem; }
-    .post-card__body { display: flex; flex-direction: column; padding: 1.35rem 1.5rem; }
-    .post-card__meta { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--line-soft); }
+    .post-card__body { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 1rem 1.15rem; overflow-wrap: anywhere; }
+    .post-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; padding-bottom: .7rem; border-bottom: 1px solid var(--line-soft); }
+    .post-card__meta .meta { margin-inline-end: auto; }
     .post-card .tag { border-color: rgba(211, 168, 61, 0.48); }
     .post-card h2 { margin: 1rem 0 0.45rem; color: var(--paper); font-family: var(--font-serif); font-size: clamp(1.3rem, 2.3vw, 1.8rem); line-height: 1.35; }
-    .post-card p { margin: 0; color: var(--paper-muted); line-height: 1.8; }
+    .post-card__summary { margin: 0; color: var(--paper-muted); line-height: 1.8; }
+    .post-card__summary-mobile { display: none; }
     .post-card__more { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 1.25rem; color: var(--gold); font-size: 0.88rem; }
     .post-card:hover .post-card__more { color: var(--paper); }
     .post-card[hidden] { display: none; }
     .archive-state { padding: 2rem; border: 1px dashed var(--line); color: var(--paper-muted); text-align: center; }
     .archive-page__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; }
 
+    @media (min-width: 980px) { .post-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     @media (max-width: 680px) {
         .archive-page { padding-top: 7.5rem; }
         .post-search { grid-template-columns: 1fr; align-items: stretch; }
         .post-search .button { width: 100%; }
         .post-search__summary { grid-column: auto; }
-        .post-card { grid-template-columns: 1fr; }
-        .post-card__cover { min-height: 145px; max-height: 220px; }
-        .post-card__body { min-height: 210px; padding: 1.1rem; }
+        .post-list { gap: .65rem; }
+        .post-card__body { padding: .65rem; }
+        .post-card h2 { margin-top: .65rem; font-size: 1.05rem; }
+        .post-card__summary { font-size: .86rem; }
+        .post-card__summary-full { display: none; }
+        .post-card__summary-mobile { display: inline; }
+        .post-card .tag { max-width: 100%; }
+        .post-card__more { flex-wrap: wrap; padding-top: .8rem; }
         .archive-page__footer { align-items: flex-start; flex-direction: column; }
     }
+    @media (prefers-reduced-motion: reduce) { .post-card__cover img { transition: none; } .post-card:hover .post-card__cover img { transform: none; } }
 </style>

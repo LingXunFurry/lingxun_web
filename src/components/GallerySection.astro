@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets';
-import SceneOrnament from './SceneOrnament.astro';
+import HomePixelArt from './HomePixelArt.astro';
 
 const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/gallery/*.{jpeg,jpg,png,PNG,webp}');
 const imagePaths = Object.values(images);
@@ -9,7 +9,7 @@ const previewImages = galleryImages.slice(0, 3);
 ---
 
 <section id="gallery-section" class="home-gallery-section" aria-labelledby="home-gallery-title">
-    <SceneOrnament kind="photo" />
+    <HomePixelArt kind="photos" />
     <div class="site-container home-gallery-section__inner">
         <div class="home-gallery-section__intro" data-reveal>
             <div class="eyebrow">旅途留影 / Visual Archive</div>

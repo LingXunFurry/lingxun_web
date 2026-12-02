@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SceneOrnament from '../components/SceneOrnament.astro';
+import InteriorTitleCard from '../components/InteriorTitleCard.astro';
 import { Image } from 'astro:assets';
 import settingOne from '../assets/setting/Image_1774261272205_454.png';
 import settingTwo from '../assets/setting/Image_1777968000555_846.png';
@@ -19,18 +19,12 @@ const filters = [...galleryCategories, '后台档案'];
 ---
 
 <Layout title="旅途留影 | 凌巽的酒馆" titleKey="site.gallery_title">
-    <main class="gallery-page" aria-labelledby="gallery-title">
-        <SceneOrnament kind="photo" />
-        <header class="site-container gallery-page__header" data-reveal>
+    <main class="gallery-page pixel-interior" aria-labelledby="gallery-title">
+        <InteriorTitleCard class="site-container gallery-page__header" scene="gallery">
             <div class="eyebrow">旅途留影 / Visual Archive</div>
-            <div class="gallery-page__heading">
-                <div>
-                    <h1 id="gallery-title" class="section-title">照片墙上的<em>旅途</em></h1>
-                    <p class="section-copy">这里保存实拍、活动记录、装备和设定档案。选择一个类别，或打开照片查看完整记录。</p>
-                </div>
-                <div class="gallery-page__index"><span class="meta">ARCHIVE</span><strong id="gallery-count">—</strong><span class="meta">张记录</span></div>
-            </div>
-        </header>
+            <h1 id="gallery-title" class="section-title">照片墙上的<em>旅途</em></h1>
+            <p class="section-copy">这里保存实拍、活动记录、装备和设定档案。选择一个类别，或打开照片查看完整记录。</p>
+        </InteriorTitleCard>
 
         <div class="site-container gallery-page__filters" data-public-pending aria-busy="true" data-reveal style="--reveal-delay: 100ms">
             <div class="gallery-filter-list" role="group" aria-label="画廊类别筛选">
@@ -39,6 +33,7 @@ const filters = [...galleryCategories, '后台档案'];
                 ))}
             </div>
             <div id="gallery-character-filters" class="gallery-character-filters hidden" role="group" aria-label="按角色筛选"></div>
+            <div class="gallery-page__count" role="status"><strong id="gallery-count">—</strong> <span>张记录</span></div>
         </div>
 
         <section class="site-container gallery-page__content" aria-live="polite">
@@ -137,7 +132,7 @@ const filters = [...galleryCategories, '后台档案'];
             grid.innerHTML = state.visible.map((item) => `
                 <article class="gallery-card paper-card" data-gallery-item data-index="${item._index}">
                     <button type="button" class="gallery-card__button" data-gallery-trigger data-index="${item._index}" aria-label="${escapeHtml(siteFormat('gallery.open_label', '打开{title}', { title: item.title }))}">
-                        <img ${imageAttributes(item.src, item.image, '(min-width: 1100px) 30vw, (min-width: 600px) 45vw, 90vw')} alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
+                        <img ${imageAttributes(item.src, item.image, '(min-width: 1280px) 24vw, (min-width: 980px) 31vw, 46vw')} alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
                         <span class="gallery-card__open" aria-hidden="true">打开记录 ↗</span>
                     </button>
                     <div class="gallery-card__details"><div class="gallery-card__line"><span class="tag">${escapeHtml(item.category)}</span><span class="meta">${String(item._index + 1).padStart(2, '0')}</span></div><h2>${escapeHtml(item.title)}</h2><p>${escapeHtml(item.location || '凌巽的旅途')}</p></div>
@@ -333,26 +328,40 @@ const filters = [...galleryCategories, '后台档案'];
 <style is:global>
     .gallery-page { min-height: 100vh; padding-block: 8.5rem 3rem; background: var(--ink); color: var(--paper); }
     .gallery-page__header .eyebrow { color: var(--red); }
-    .gallery-page__heading { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-top: 1rem; }
-    .gallery-page .section-title { color: var(--paper); }
+    .gallery-page .section-title { margin-top: 1rem; color: var(--paper); }
     .gallery-page .section-title em { color: var(--steel); }
     .gallery-page .section-copy { color: var(--paper-muted); }
-    .gallery-page__index { display: flex; align-items: baseline; gap: 0.5rem; white-space: nowrap; }
-    .gallery-page__index strong { color: var(--red); font-family: var(--font-display); font-size: 3.5rem; font-weight: 600; line-height: 1; }
     .gallery-page__filters { margin-top: 2.5rem; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
     .gallery-filter-list { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; padding-block: 0.65rem; }
+    .gallery-page__count { padding-block: .55rem; border-top: 1px solid var(--line-soft); color: var(--paper); font-size: .84rem; text-align: end; white-space: nowrap; }
+    .gallery-page__count strong { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .gallery-character-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.65rem 0; border-top: 1px solid var(--line-soft); }
     .gallery-character-label { color: var(--steel-soft); font-size: 0.78rem; }
     .gallery-filter { min-height: 44px; padding: 0.4rem 0; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--steel-soft); cursor: pointer; transition: color 180ms ease, border-color 180ms ease; }
     .gallery-filter:hover, .gallery-filter.is-active { border-color: var(--red); color: var(--red); }
     .gallery-page__content { margin-top: 2rem; }
-    .gallery-grid { column-count: 1; column-gap: 1rem; }
+    .gallery-grid { column-count: 2; column-gap: 1rem; }
     .gallery-card { display: inline-block; width: 100%; margin: 0 0 1rem; overflow: hidden; break-inside: avoid; background: var(--surface-paper); color: var(--paper); }
     .gallery-card:hover { background: var(--surface-paper-hover); }
     .gallery-card__button { position: relative; display: block; width: 100%; padding: 0; border: 0; background: var(--ink-blue); cursor: zoom-in; }
     .gallery-card__button img { display: block; width: 100%; height: auto; filter: saturate(0.7) contrast(1.04); transition: filter 220ms ease, transform 500ms ease; }
     .gallery-card__button:hover img { filter: saturate(1) contrast(1.05); transform: scale(1.025); }
-    .gallery-card__open { position: absolute; right: 0.75rem; bottom: 0.75rem; padding: 0.35rem 0.5rem; background: rgba(11, 13, 16, 0.78); color: var(--paper); font-size: 0.74rem; opacity: 0; transform: translateY(0.3rem); transition: opacity 180ms ease, transform 180ms ease; }
+    .gallery-card__open {
+        position: absolute;
+        right: .75rem;
+        bottom: .75rem;
+        padding: .4rem .65rem;
+        border: 1px solid var(--steel);
+        border-radius: 3px;
+        background: var(--ink-soft);
+        color: var(--paper);
+        box-shadow: 2px 2px #0b0d1040;
+        font-size: .8rem;
+        font-weight: 700;
+        opacity: 0;
+        transform: translateY(.3rem);
+        transition: opacity 180ms ease, transform 180ms ease;
+    }
     .gallery-card__button:hover .gallery-card__open, .gallery-card__button:focus-visible .gallery-card__open { opacity: 1; transform: translateY(0); }
     .gallery-card__details { padding: 0.8rem; }
     .gallery-card__line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
@@ -381,7 +390,7 @@ const filters = [...galleryCategories, '后台档案'];
     .lightbox-modal__stage { position: relative; display: grid; min-height: min(55svh, 620px); place-items: center; overflow: auto; background: var(--ink); }
     .lightbox-modal__stage img { display: block; max-width: 100%; max-height: min(62svh, 680px); object-fit: contain; transform: scale(1); transition: transform 220ms ease; }
     .lightbox-modal__stage img.is-zoomed { max-width: none; transform: scale(1.55); cursor: zoom-out; }
-    .lightbox-modal__status { position: absolute; z-index: 1; padding: 0.5rem 0.7rem; background: rgba(11, 13, 16, 0.82); color: var(--paper-muted); font-size: 0.82rem; }
+    .lightbox-modal__status { position: absolute; z-index: 1; padding: 0.5rem 0.7rem; border: 1px solid var(--line); background: var(--ink-soft); color: var(--paper); font-size: 0.82rem; }
     .lightbox-modal__status.is-hidden { display: none; }
     .lightbox-modal__stage img.is-error { display: none; }
     .lightbox-modal__info { display: flex; justify-content: space-between; gap: 2rem; padding: 1rem; border-top: 1px solid var(--line-soft); }
@@ -396,13 +405,23 @@ const filters = [...galleryCategories, '后台档案'];
     .lightbox-modal__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
     .modal-open { overflow: hidden; }
 
-    @media (min-width: 620px) { .gallery-grid { column-count: 2; } }
+    @media (min-width: 900px) {
+        .gallery-page__filters { display: grid; grid-template: "categories count" auto "characters characters" auto / minmax(0, 1fr) auto; column-gap: 1.4rem; align-items: center; }
+        .gallery-filter-list { grid-area: categories; }
+        .gallery-character-filters { grid-area: characters; }
+        .gallery-page__count { grid-area: count; border: 0; }
+    }
     @media (min-width: 980px) { .gallery-grid { column-count: 3; } }
     @media (min-width: 1280px) { .gallery-grid { column-count: 4; } }
     @media (max-width: 680px) {
         .gallery-page { padding-top: 7.5rem; }
-        .gallery-page__heading, .gallery-page__footer { align-items: start; flex-direction: column; }
-        .gallery-page__index { margin-top: 0.5rem; }
+        .gallery-page__footer { align-items: start; flex-direction: column; }
+        .gallery-grid { column-gap: .65rem; }
+        .gallery-card { margin-bottom: .65rem; }
+        .gallery-card__details { padding: .65rem; overflow-wrap: anywhere; }
+        .gallery-card__line { flex-wrap: wrap; gap: .3rem; }
+        .gallery-card__line .tag { max-width: 100%; }
+        .gallery-card h2 { font-size: 1rem; }
         .lightbox-modal { padding: 0; }
         .lightbox-modal__panel { max-height: 100svh; }
         .lightbox-modal__toolbar { align-items: start; flex-direction: column; }

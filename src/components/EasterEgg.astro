@@ -3,13 +3,14 @@ import { Image } from 'astro:assets';
 import '../styles/tavern-room.css';
 import settingOne from '../assets/setting/Image_1774261272205_454.png';
 import TavernGame from './TavernGame.astro';
+import HomePixelArt from './HomePixelArt.astro';
+import TavernLoadingDoor from './TavernLoadingDoor.astro';
 ---
 
 <section id="easter-egg-section" class="egg-section hidden" aria-labelledby="egg-title" aria-hidden="true">
-    <div class="egg-section__texture" aria-hidden="true"></div>
-    <div class="egg-section__wind" aria-hidden="true"></div>
+    <HomePixelArt kind="egg" />
     <div id="egg-loader" class="egg-loader" role="status" aria-live="polite">
-        <div class="egg-loader__candle" aria-hidden="true"></div>
+        <TavernLoadingDoor />
         <p>暗门正在打开……</p>
         <div class="egg-loader__track"><span id="boot-progress-bar"></span></div>
         <div class="egg-loader__meta"><span>暗门记录</span><span id="boot-progress-text">0%</span></div>
@@ -39,6 +40,9 @@ import TavernGame from './TavernGame.astro';
                 <div class="egg-pulse-wrap">
                     <div class="egg-card__label"><span>敲杯回应</span><span class="meta">敲杯反馈</span></div>
                     <button id="bonus-interaction-button" class="egg-pulse-button" type="button">
+                        <span class="egg-pulse-button__impact" aria-hidden="true">
+                            {[-73, -40, -14, 26, 56, 130].map(angle => <i style={`--spark-angle: ${angle}deg`}></i>)}
+                        </span>
                         <span class="egg-pulse-button__ring" aria-hidden="true"></span>
                         <span class="egg-pulse-button__text">敲一下杯子</span>
                         <span aria-hidden="true">→</span>
@@ -87,8 +91,10 @@ import TavernGame from './TavernGame.astro';
                 </div>
                 <div class="egg-quest__desk">
                     <div id="quest-draw-ticket" class="egg-quest__ticket">
-                        <span class="tag">杯垫下 / 待揭晓</span>
+                        <span class="tag egg-quest__waiting">杯垫下 / 待揭晓</span>
+                        <span class="tag egg-quest__issued">委托单</span>
                         <p id="quest-draw-result" class="egg-quest__result" role="status" aria-live="polite">尚未抽签</p>
+                        <span class="egg-quest__seal" aria-hidden="true">✦</span>
                     </div>
                     <button id="quest-draw-button" class="button button--accent metal-glint" type="button">从任务板抽一张 <span aria-hidden="true">✦</span></button>
                 </div>
@@ -210,11 +216,6 @@ import TavernGame from './TavernGame.astro';
                 }));
             }
         }
-        function playInteractionFeedback() {
-            const button = document.getElementById('bonus-interaction-button'); const count = document.getElementById('bonus-interaction-count');
-            button?.classList.remove('is-active'); count?.classList.remove('liquid-feedback'); void button?.offsetWidth; button?.classList.add('is-active'); count?.classList.add('liquid-feedback');
-            window.setTimeout(() => { button?.classList.remove('is-active'); count?.classList.remove('liquid-feedback'); }, 620);
-        }
         async function recordVisit() {
             const key = 'lingxun:bonus-visit-recorded'; let shouldRecord = true;
             try { shouldRecord = sessionStorage.getItem(key) !== '1'; } catch { shouldRecord = true; }
@@ -224,6 +225,8 @@ import TavernGame from './TavernGame.astro';
         }
         function setupInteractionCounter() {
             const button = document.getElementById('bonus-interaction-button') as HTMLButtonElement | null; if (!button) return;
+            const count = document.getElementById('bonus-interaction-count');
+            let feedbackTimer = 0;
             const replies = ['凌巽抬眼看了你一眼。', '柜台上多了一杯刚倒好的酒。', '任务板上出现了一张新委托。', '凌巽说：今天不接太麻烦的任务。', '魔法书翻过一页，显然不是风。', '柜台上的蜡烛替你亮了一瞬。', '凌巽把杯沿往你这边推了推。'];
             button.addEventListener('click', async () => {
                 const now = Date.now();
@@ -231,7 +234,17 @@ import TavernGame from './TavernGame.astro';
                 lastInteractionAt = now;
                 window.clearTimeout(interactionResetTimer);
                 interactionResetTimer = window.setTimeout(() => { interactionStreak = 0; button.classList.remove('is-overplayed'); }, 3600);
-                interactionClicks += 1; playInteractionFeedback();
+                interactionClicks += 1;
+                window.clearTimeout(feedbackTimer);
+                button.classList.remove('is-active');
+                count?.classList.remove('liquid-feedback');
+                void button.offsetWidth;
+                button.classList.add('is-active');
+                count?.classList.add('liquid-feedback');
+                feedbackTimer = window.setTimeout(() => {
+                    button.classList.remove('is-active');
+                    count?.classList.remove('liquid-feedback');
+                }, 700);
                 const reply = document.getElementById('bonus-reply');
                 const choices = lines('egg.replies', replies);
                 if (reply) reply.textContent = interactionStreak >= 10 ? copy('egg.replies_limit', '喂，这里不是音乐厅。') : choices[(interactionClicks - 1) % choices.length] || '';
@@ -240,21 +253,24 @@ import TavernGame from './TavernGame.astro';
             });
         }
         function setupQuestDraw() {
-            const button = document.getElementById('quest-draw-button'); const result = document.getElementById('quest-draw-result');
+            const button = document.getElementById('quest-draw-button');
+            const result = document.getElementById('quest-draw-result');
             const ticket = document.getElementById('quest-draw-ticket');
+            if (!button || !result || !ticket) return;
             const quests = ['讨伐地牢魔物', '寻找遗失物', '清除城外威胁', '采集魔法材料', '护送商队', '整理魔法书', '调查会发光的井', '替药剂师找回猫头鹰', '护送一批易碎的魔法玻璃', '清点公会仓库的卷轴'];
-            button?.addEventListener('click', () => {
-                if (!result) return;
+            button.addEventListener('click', () => {
                 const now = Date.now();
                 questStreak = now - lastQuestAt <= 2800 ? questStreak + 1 : 1;
                 lastQuestAt = now;
                 window.clearTimeout(questResetTimer);
-                questResetTimer = window.setTimeout(() => { questStreak = 0; ticket?.classList.remove('is-greedy'); }, 3000);
+                questResetTimer = window.setTimeout(() => { questStreak = 0; ticket.classList.remove('is-greedy'); }, 3000);
                 const overdrawn = questStreak >= 10;
                 const choices = lines('egg.quests', quests);
                 result.textContent = overdrawn ? copy('egg.quests_limit', '已经看完所有委托了') : choices[Math.floor(Math.random() * choices.length)] || '';
-                ticket?.classList.toggle('is-greedy', overdrawn);
-                result.classList.remove('liquid-feedback'); void result.offsetWidth; result.classList.add('liquid-feedback');
+                ticket.classList.toggle('is-greedy', overdrawn);
+                ticket.classList.remove('is-drawn');
+                void ticket.offsetWidth;
+                ticket.classList.add('is-drawn');
             });
         }
         function runTypewriter() {

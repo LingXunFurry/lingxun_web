@@ -66,7 +66,7 @@
 
 /* Keep the art below content and inside the existing scene geometry. */
 html:root[data-theme] :is(.character-section, .story-section, .home-gallery-section,
-.home-feed-section, .final-section, .gallery-page, .archive-page, .friends-page, .dynamic-post-page) {
+.home-feed-section, .final-section) {
     position: relative;
     isolation: isolate;
     background-image: url('/images/decor/paper-grain.svg');
@@ -143,8 +143,7 @@ html:root[data-theme] :is(.character-section, .story-section, .home-gallery-sect
 html[data-theme] .post-card__cover { background: var(--ink-blue); }
 html[data-theme] .post-card__cover:has(.post-card__cover-empty) {
     background-color: var(--surface-paper);
-    background-image: url('/images/decor/paper-grain.svg');
-    border-right: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line-soft);
 }
 .post-card__cover-empty { color: var(--steel-soft); }
 
@@ -169,7 +168,6 @@ html[data-theme] .post-card__cover:has(.post-card__cover-empty) {
         opacity: .72;
     }
     .story-book__page::after { display: none; }
-    html[data-theme] .post-card__cover:has(.post-card__cover-empty) { border-right: 0; border-bottom: 1px solid var(--line-soft); }
 }
 
 @media (forced-colors: active) {

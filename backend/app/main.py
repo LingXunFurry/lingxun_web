@@ -15,7 +15,7 @@ from .auth import ensure_admin_account
 from .models import BonusContent, CharacterProfile, FriendLink, GalleryPhoto, Post, ScheduleItem, SiteContent, SiteStats, SocialLink
 from .routers import admin, public
 from .routers.admin import DEFAULT_BONUS_MESSAGE
-from .site_content import iter_default_site_content
+from .site_content import TITLE_CARD_ART, iter_default_site_content
 from .utils import save_optimized_image_content
 
 
@@ -123,6 +123,7 @@ def create_app() -> FastAPI:
                 seed_posts(db)
             ensure_site_content(db)
             migrate_contact_copy(db)
+            migrate_pixel_editor_labels(db)
             migrate_multi_character_copy(db)
             if initialize_stories:
                 migrate_character_story(db)
@@ -267,6 +268,23 @@ def ensure_site_content(db) -> None:
     missing = [SiteContent(**item) for item in iter_default_site_content() if item["key"] not in existing]
     if missing:
         db.add_all(missing)
+        db.commit()
+
+
+def migrate_pixel_editor_labels(db) -> None:
+    fields = {
+        "hero.scroll_hint": ("向下入口文字", "向下翻页", "角色介绍"),
+        "hero.title_main": ("文字标题前半段（同时用于读屏）", None, None),
+        "hero.title_accent": ("文字标题后半段（同时用于读屏）", None, None),
+    }
+    fields.update({key: (label, None, None) for key, _, label, _, _ in TITLE_CARD_ART})
+    for row in db.scalars(select(SiteContent).where(SiteContent.key.in_(fields))):
+        label, old, new = fields[row.key]
+        if row.label != label:
+            row.label = label
+        if old is not None and row.value == old:
+            row.value = new
+    if db.dirty:
         db.commit()
 
 

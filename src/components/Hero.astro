@@ -1,50 +1,28 @@
 ---
-import { Image } from 'astro:assets';
+import { getImage, Image } from 'astro:assets';
+import wordmark from '../assets/pixel-tavern/wordmark.png';
+import threshold from '../assets/pixel-tavern/threshold.png';
 
-const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/gallery/*.{jpeg,jpg,png,PNG,webp}');
-const imagePaths = Object.values(images);
-const allGalleryImages = await Promise.all(imagePaths.map(async (img) => (await img()).default));
-const heroImages = allGalleryImages.slice(0, 4);
-const heroPhoto = allGalleryImages[1] ?? allGalleryImages[0];
+const [thresholdSmall, thresholdWide] = await Promise.all([640, 1280].map(width =>
+    getImage({ src: threshold, width, format: 'webp', quality: 78 })
+));
 ---
 
 <section class="hero-section" aria-labelledby="hero-title">
-    <div id="hero-backdrop" class="hero-section__backdrop" aria-hidden="true" data-public-pending data-media-pending>
-        {heroImages.map((img, index) => (
-            <img
-                alt=""
-                width={1920}
-                loading={index === 0 ? 'eager' : 'lazy'}
-                decoding="async"
-                fetchpriority={index === 0 ? 'high' : 'low'}
-                class={`carousel-img ${index === 0 ? 'is-active' : ''}`}
-            />
-        ))}
-    </div>
+    <div id="hero-backdrop" class="hero-section__backdrop" aria-hidden="true" data-public-pending data-media-pending></div>
     <div class="hero-section__veil" aria-hidden="true"></div>
+    <div class="hero-section__top-trim" aria-hidden="true"></div>
+    <div class="hero-section__threshold" data-site-artwork="hero.threshold_image" data-default-artwork="/src/assets/pixel-tavern/threshold.png"
+        style={`--threshold-small: url('${thresholdSmall.src}'); --threshold-wide: url('${thresholdWide.src}')`} aria-hidden="true"></div>
 
-    <div class="site-container hero-section__inner">
-        <div class="hero-section__copy" data-reveal>
-            <div class="eyebrow">Lingxun's Tavern / 旅途入口</div>
-            <p class="hero-section__note">个人设定 · 故事与日常</p>
+    <div class="hero-section__landing">
+        <div class="hero-section__mark">
             <h1 id="hero-title" class="hero-section__title">凌巽的<span>酒馆</span></h1>
-            <p class="hero-section__subtitle">凌巽的角色设定、故事与生活记录</p>
-            <p class="hero-section__body">这里收着我的角色设定、旅途留影和最近手记。不同角色的故事，也在这间酒馆里慢慢续写。</p>
-            <div class="hero-section__actions">
-                <a href="#character-section" class="button button--accent">认识这里的角色 <span aria-hidden="true">↓</span></a>
-                <a href="/gallery/" class="button button--quiet">翻看旅途留影 <span aria-hidden="true">→</span></a>
-            </div>
+            <Image id="hero-wordmark" class="hero-section__wordmark" src={wordmark} widths={[640, 1280]} sizes="(min-width: 900px) 680px, 88vw" format="webp" quality={92} alt="" loading="eager" decoding="async" />
         </div>
-
-        <div class="hero-section__portrait" data-reveal data-public-pending data-media-pending aria-busy="true" style="--reveal-delay: 140ms">
-            <div class="hero-section__portrait-label meta">ON THE ROAD / 实拍记录</div>
-            <img id="hero-portrait-image" width="600" height="800" alt="凌巽在城镇中的毛毛实拍照片" class="hero-section__portrait-image" />
-            <div class="hero-section__portrait-caption">
-                <span>影像资料</span>
-                <span class="meta">FIELD-02</span>
-            </div>
-        </div>
+        <a href="#character-section" class="hero-section__scroll"><span>角色介绍</span><i aria-hidden="true"></i></a>
     </div>
+    <span class="hero-section__drop" aria-hidden="true"></span>
 
     <div class="hero-section__moments" data-reveal data-reveal-edge style="--reveal-delay: 240ms" hidden>
         <div class="hero-section__film-controls" role="group" aria-label="首屏照片轮播">
@@ -56,15 +34,11 @@ const heroPhoto = allGalleryImages[1] ?? allGalleryImages[0];
         <div class="hero-section__film-progress" aria-hidden="true"><span></span></div>
     </div>
 
-    <a href="#character-section" class="hero-section__scroll" aria-label="向下查看角色介绍">
-        <span class="meta">向下翻页</span>
-        <span aria-hidden="true">↓</span>
-    </a>
 </section>
 
 <script>
     import { imageAttributes, setImageSource, fetchRequired as fetchPublic, initPublicContent, type GalleryPhoto } from '../lib/publicContent';
-    import { loadSiteContent, siteText } from '../lib/siteContent';
+    import { loadSiteContent, resolveSiteImage, siteText } from '../lib/siteContent';
 
     const prepareMediaReveal = (frame: HTMLElement, image?: HTMLImageElement | null) => {
         if (!image) { frame.removeAttribute('data-media-pending'); return; }
@@ -97,17 +71,6 @@ const heroPhoto = allGalleryImages[1] ?? allGalleryImages[0];
         backdrop.innerHTML = selected.map((photo, index) => `<img class="carousel-img ${index === 0 ? 'is-active' : ''}" ${index === 0 ? imageAttributes(photo.file_url, photo.image) : ''} alt="" decoding="async" fetchpriority="${index === 0 ? 'high' : 'low'}" />`).join('');
         prepareMediaReveal(backdrop, backdrop.querySelector<HTMLImageElement>('.is-active'));
 
-        const portrait = photos.filter((photo) => photo.is_home_portrait).sort((a, b) => (a.home_order ?? 0) - (b.home_order ?? 0) || a.id - b.id)[0] || (managed ? undefined : marked.length ? selected[0] : photos[1] || photos[0]);
-        const portraitFrame = document.querySelector<HTMLElement>('.hero-section__portrait');
-        if (portraitFrame) portraitFrame.hidden = !portrait;
-        document.querySelector('.hero-section')?.classList.toggle('hero-section--text-only', !portrait);
-        const portraitImage = document.getElementById('hero-portrait-image') as HTMLImageElement | null;
-        if (portraitImage && portrait) {
-            setImageSource(portraitImage, portrait.file_url, portrait.image, '(min-width: 900px) 400px, 74vw');
-            portraitImage.alt = portrait.title || '凌巽在城镇中的毛毛实拍照片';
-            if (portraitFrame) prepareMediaReveal(portraitFrame, portraitImage);
-        }
-        if (!portrait) portraitFrame?.removeAttribute('data-media-pending');
         return selected;
     };
 
@@ -135,8 +98,9 @@ const heroPhoto = allGalleryImages[1] ?? allGalleryImages[0];
             [previous, nextButton, toggle].forEach(button => { if (button) button.disabled = images.length < 2; });
             if (toggle) {
                 toggle.setAttribute('aria-pressed', String(paused));
-                toggle.setAttribute('aria-label', paused ? '继续背景轮播' : '暂停背景轮播');
-                toggle.title = paused ? '继续轮播' : '暂停轮播';
+                const label = paused ? siteText('hero.resume_label', '继续背景轮播') : siteText('hero.pause_label', '暂停背景轮播');
+                toggle.setAttribute('aria-label', label);
+                toggle.title = label;
                 toggle.querySelector('span')!.textContent = paused ? '▶' : 'Ⅱ';
             }
         };
@@ -182,36 +146,50 @@ const heroPhoto = allGalleryImages[1] ?? allGalleryImages[0];
     };
 
     const initHero = async () => {
-        const photos = await fetchPublic<GalleryPhoto[]>('/api/public/gallery');
-        await loadSiteContent();
+        const [photos] = await Promise.all([fetchPublic<GalleryPhoto[]>('/api/public/gallery'), loadSiteContent()]);
+        const mark = document.querySelector<HTMLImageElement>('#hero-wordmark');
+        const image = siteText('hero.wordmark_image', '').trim();
+        const custom = image && image !== '/src/assets/pixel-tavern/wordmark.png' ? resolveSiteImage(image) : '';
+        const defaultTitle = siteText('hero.title_main', '凌巽的') === '凌巽的' && siteText('hero.title_accent', '酒馆') === '酒馆';
+        if (mark && (custom || defaultTitle)) {
+            if (custom) {
+                mark.removeAttribute('srcset');
+                mark.src = custom;
+                mark.classList.add('hero-section__wordmark--custom');
+            }
+            void mark.decode().then(() => mark.parentElement?.setAttribute('data-wordmark-ready', ''), () => {});
+        }
         if (photos) initHeroCarousel(renderManagedHero(photos) || []);
     };
-    initPublicContent('#hero-backdrop, .hero-section__portrait', initHero);
+    const playIntro = () => {
+        if (document.documentElement.dataset.loadMode === 'intro' && !location.hash) {
+            document.querySelector('.hero-section')?.classList.add('hero-section--arriving');
+        }
+    };
+    if (document.getElementById('page-cover')?.dataset.state === 'ready') playIntro();
+    else window.addEventListener('lingxun:page-ready', playIntro, { once: true });
+    initPublicContent('#hero-backdrop', initHero);
 </script>
 
 <style is:global>
-    .hero-section__portrait[hidden] { display: none; }
-    .hero-section__portrait:has([data-image-error])::after { content: '照片暂时无法打开，请刷新重试'; position: absolute; inset: 30% .75rem; display: grid; place-items: center; text-align: center; color: var(--paper-muted); font-size: .85rem; }
-    .hero-section__portrait-image[data-image-error] { visibility: hidden; }
-    .hero-section--text-only .hero-section__inner { grid-template-columns: minmax(0, 1fr); }
     .hero-section {
         --gold: #d3a83d;
         position: relative;
-        display: flex;
-        min-height: max(680px, 100svh);
-        overflow: hidden;
+        min-height: 100svh;
+        min-height: 100dvh;
+        overflow: clip;
         isolation: isolate;
-        background: var(--ink);
+        background: #121820;
         color: #f1f0eb;
     }
 
     .hero-section__backdrop,
     .hero-section__veil {
         position: absolute;
-        inset: 0;
+        pointer-events: none;
     }
 
-    .hero-section__backdrop { z-index: -2; background: #11161d; opacity: 1; transition: opacity 650ms ease; }
+    .hero-section__backdrop { inset: 0; z-index: -2; opacity: 1; transition: opacity 500ms ease; }
     .hero-section__backdrop[data-media-pending] { opacity: 0; }
     .hero-section__backdrop[data-public-pending]::after { display: none; }
 
@@ -222,115 +200,134 @@ const heroPhoto = allGalleryImages[1] ?? allGalleryImages[0];
         height: 100%;
         object-fit: cover;
         opacity: 0;
-        filter: saturate(.7) contrast(1.02) brightness(.8);
         transform: translateX(var(--hero-shift-x, 0px)) scale(1.02);
         transition: opacity 900ms ease, transform 700ms ease-out;
     }
 
     .hero-section .carousel-img.is-active { opacity: 1; }
 
-    .hero-section__veil { z-index: -1; background: linear-gradient(90deg, rgba(11,13,16,.87), rgba(11,13,16,.72) 45%, rgba(11,13,16,.36)), linear-gradient(0deg, rgba(11,13,16,.6), transparent 45%); }
-
-    .hero-section__inner {
+    .hero-section__veil {
+        inset: 0;
+        z-index: -1;
+        background:
+            linear-gradient(to bottom, #101720a3, transparent) top / 100% 112px no-repeat,
+            linear-gradient(to top, #0b0d10bb, #0b0d1066 43%, transparent) bottom / 100% 42% no-repeat;
+    }
+    .hero-section__top-trim {
+        position: absolute;
+        inset: 0 0 auto;
+        z-index: -1;
+        height: 10px;
+        background:
+            linear-gradient(90deg, transparent 12%, #a68046a6 32%, #b6975da6 68%, transparent 88%) center bottom / 100% 1px no-repeat,
+            linear-gradient(#121a24 0 3px, #607084 3px 4px, #324256 4px 8px, #1a2534 8px);
+        pointer-events: none;
+    }
+    .hero-section__top-trim::before,
+    .hero-section__top-trim::after {
+        content: '';
+        position: absolute;
+        top: 10px;
+        width: clamp(17px, 4.5vw, 62px);
+        height: clamp(38px, 7vw, 88px);
+        background:
+            linear-gradient(#c6a365 0 0) 8px 6px / 3px 3px no-repeat,
+            linear-gradient(#664a32 0 0) 7px 5px / 5px 5px no-repeat,
+            linear-gradient(90deg, #14202b 0 2px, #657687 2px 3px, #29394b 3px 6px, transparent 6px),
+            repeating-linear-gradient(0deg, #16222d 0 2px, #44566a 2px 3px, #2c3c4e 3px 12px);
+        clip-path: polygon(0 0, 100% 0, 100% 14%, 76% 14%, 76% 28%, 56% 28%, 56% 44%, 38% 44%, 38% 63%, 21% 63%, 21% 100%, 0 100%);
+    }
+    .hero-section__top-trim::before { left: 0; }
+    .hero-section__top-trim::after { right: 0; transform: scaleX(-1); }
+    .hero-section__threshold {
+        /* The source is 3:2. Match the corner slice proportions and repeat the center rail. */
+        --threshold-scale-width: min(100vw, clamp(20rem, 108svh, 54rem));
+        position: absolute;
+        inset: auto 0 0;
+        z-index: -1;
+        border: solid transparent;
+        border-width: 0 calc(var(--threshold-scale-width) * .2) calc(var(--threshold-scale-width) * .3);
+        border-image-source: var(--site-artwork, var(--threshold-wide));
+        border-image-slice: 0 20% 45%;
+        border-image-repeat: round stretch;
+        pointer-events: none;
+    }
+    .hero-section__landing {
+        position: absolute;
+        inset: auto var(--space-page) 12%;
         display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: end;
-        gap: 2.5rem;
-        padding-block: 8rem 5.5rem;
+        justify-items: center;
+        gap: .65rem;
+        text-align: center;
     }
-
-    .hero-section__copy { max-width: 40rem; }
-
-    .hero-section__note {
-        margin: 1.5rem 0 0;
-        color: #c4c5c1;
-        font-family: var(--font-serif);
-        font-size: 0.72rem;
-        letter-spacing: 0;
-    }
-
-    .hero-section__title {
-        margin: 0.3rem 0 0;
-        color: #f1f0eb;
-        font-family: var(--font-serif);
-        font-size: clamp(3.4rem, 9vw, 7.5rem);
-        font-weight: 700;
-        letter-spacing: 0;
-        line-height: 0.98;
-        white-space: nowrap;
-    }
-
-    .hero-section__title span { color: #d36a70; }
-
-    .hero-section__subtitle {
-        margin: 1rem 0 0;
-        color: #f1f0eb;
-        font-family: var(--font-display);
-        font-size: clamp(1.55rem, 3vw, 2.5rem);
-        line-height: 1.1;
-    }
-
-    .hero-section__body {
-        max-width: 34rem;
-        margin: 1.25rem 0 0;
-        color: #c4c5c1;
-        line-height: 1.9;
-    }
-
-    .hero-section__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 2rem; }
-
-    .hero-section__portrait {
-        position: relative;
-        justify-self: center;
-        width: min(100%, 25rem);
-        padding: 0.65rem;
-        border: 1px solid rgba(241, 240, 235, .28);
-        background: var(--surface-paper);
-        box-shadow: var(--shadow-paper);
-    }
-
-    .hero-section__portrait-label { display: flex; justify-content: space-between; padding: 0.25rem 0.35rem 0.6rem; }
-
-    .hero-section__portrait-image {
-        display: block;
+    .hero-section__mark { position: relative; display: grid; place-items: center; width: min(100%, 42rem); }
+    .hero-section__mark[data-wordmark-ready] { aspect-ratio: 5 / 1.15; }
+    .hero-section__wordmark {
+        position: absolute;
         width: 100%;
-        aspect-ratio: 3 / 4;
+        height: 100%;
         object-fit: cover;
-        object-position: center top;
+        opacity: 0;
+        pointer-events: none;
     }
-
-    .hero-section__portrait-caption { display: flex; justify-content: space-between; gap: 0.75rem; padding: 0.7rem 0.35rem 0.15rem; color: var(--paper-muted); font-size: 0.76rem; }
-
-    .hero-section .button--quiet { border-color: rgba(241, 240, 235, 0.42); color: #f1f0eb; }
-    .hero-section .button--quiet:hover { border-color: #d3a83d; color: #d3a83d; }
-
-    .hero-section__moments { position: absolute; left: max(var(--space-page), calc((100% - 1180px) / 2)); bottom: 1rem; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; width: min(18rem, calc(100% - 16rem)); color: #f1f0eb; }
+    .hero-section__mark[data-wordmark-ready] .hero-section__wordmark { opacity: 1; }
+    .hero-section__mark .hero-section__wordmark--custom { object-fit: contain; translate: none; }
+    .hero-section__mark[data-wordmark-ready] .hero-section__title { position: absolute; inset: auto; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .hero-section__title {
+        margin: 0;
+        color: #f1f0eb;
+        font-family: var(--font-serif);
+        font-size: 4.25rem;
+        font-weight: 700;
+        line-height: 1.18;
+        text-shadow: 0 2px 8px #0b0d10;
+        overflow-wrap: anywhere;
+    }
+    .hero-section__title span { color: #e5bd69; }
+    .hero-section__drop { position: absolute; left: 50%; bottom: 0; width: 32px; height: 32px; border-radius: 12% 62% 65% 62%; background: #e5bd69; opacity: 0; pointer-events: none; }
+    .hero-section--arriving .hero-section__drop { animation: hero-drop .66s .15s cubic-bezier(.2,.68,.26,1) both; }
+    .hero-section--arriving .hero-section__mark { animation: hero-wordmark-open .9s .39s cubic-bezier(.15,.68,.25,1) both; }
+    .hero-section--arriving .hero-section__scroll { animation: hero-arrow-in .38s .94s ease-out both; }
+    @keyframes hero-drop {
+        0% { transform: translate(-50%, 60%) rotate(45deg) scale(.2); opacity: 0; }
+        22% { opacity: .9; }
+        65% { transform: translate(-50%, -9svh) rotate(45deg) scale(1.3); opacity: .86; }
+        100% { transform: translate(-50%, -17svh) rotate(45deg) scale(2.2); opacity: 0; }
+    }
+    @keyframes hero-wordmark-open {
+        0% { opacity: 0; clip-path: ellipse(2% 5% at 50% 100%); transform: translateY(2.2rem) scale(.78); }
+        65% { opacity: 1; }
+        100% { opacity: 1; clip-path: ellipse(75% 100% at 50% 50%); transform: none; }
+    }
+    @keyframes hero-arrow-in { from { opacity: 0; transform: translateY(-.35rem); } to { opacity: 1; transform: none; } }
+    .hero-section__scroll { display: grid; place-content: center; justify-items: center; gap: .3rem; min-width: 84px; min-height: 48px; padding: .24rem .55rem; border-radius: 6px; color: #f1f0eb; font: 700 .75rem/1.3 var(--font-sans); text-shadow: 0 1px 4px #0b0d10; transition: color 160ms, background-color 160ms; }
+    .hero-section__scroll i { width: 14px; height: 14px; background: currentColor; clip-path: polygon(0 21%, 21% 21%, 21% 42%, 42% 42%, 42% 63%, 58% 63%, 58% 42%, 79% 42%, 79% 21%, 100% 21%, 100% 42%, 79% 42%, 79% 63%, 58% 63%, 58% 84%, 42% 84%, 42% 63%, 21% 63%, 21% 42%, 0 42%); }
+    .hero-section__scroll:hover { color: #e5bd69; background: #0b0d1033; }
+    .hero-section__moments { position: absolute; right: max(var(--space-page), 9%); bottom: max(1.8rem, 5%); width: min(11rem, 100% - 2rem); color: #f1f0eb; }
     .hero-section__moments[hidden] { display: none; }
     .hero-section__film-controls { display: flex; align-items: center; justify-content: space-between; }
     .hero-section__film-controls button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; color: #f1f0eb; background: transparent; cursor: pointer; }
     .hero-section__film-controls button:hover { color: #d3a83d; background: #ffffff0a; }
     .hero-section__film-controls button:disabled { opacity: .35; cursor: default; }
-    #hero-photo-position { min-width: 4.25rem; text-align: center; font-size: .75rem; }
-    .hero-section__film-progress { grid-column: 1 / -1; height: 1px; background: #ffffff30; }
-    .hero-section__film-progress > span { display: block; height: 100%; background: #d3a83d; transform: scaleX(var(--photo-progress, 0)); transform-origin: left; transition: transform 450ms ease; }
+    #hero-photo-position { min-width: 3.3rem; text-align: center; font-size: .8rem; color: #f1f0eb; }
+    .hero-section__film-progress { height: 2px; background: #ffffff50; }
+    .hero-section__film-progress > span { display: block; height: 100%; background: #e5bd69; transform: scaleX(var(--photo-progress, 0)); transform-origin: left; transition: transform 350ms ease; }
 
-    .hero-section__scroll { position: absolute; right: var(--space-page); bottom: 1.75rem; display: inline-flex; align-items: center; gap: 0.65rem; color: var(--gold); }
-    .hero-section__scroll > span:last-child { font-size: 1.4rem; }
-
-    @media (min-width: 900px) {
-        .hero-section__inner { grid-template-columns: minmax(0, 1.1fr) minmax(260px, 0.65fr); align-items: center; gap: clamp(3rem, 8vw, 8rem); padding-block: 8rem 5rem; }
-        .hero-section__portrait { justify-self: end; transform: rotate(2deg); }
+    @media (max-width: 600px) {
+        .hero-section__landing { bottom: max(90px, 14%); }
+        .hero-section__title { font-size: 2.5rem; }
+        /* The left sparkle sits outside the lettering's visual center. */
+        .hero-section__wordmark { translate: -2.5% 0; }
+        .hero-section__moments { right: 50%; translate: 50% 0; bottom: 1.6rem; }
+        .hero-section__threshold { border-image-source: var(--site-artwork, var(--threshold-small)); }
     }
-
-    @media (max-width: 767px) {
-        .hero-section__inner { padding-bottom: 10rem; }
-        .hero-section__portrait { width: min(74vw, 21rem); margin-top: 0.5rem; }
-        .hero-section__body { font-size: 0.98rem; }
-        .hero-section__scroll { right: 1.25rem; }
-        .hero-section__moments { left: 1.25rem; bottom: 4rem; width: min(18rem, calc(100% - 2.5rem)); }
+    @media (max-height: 520px) and (min-width: 601px) {
+        .hero-section__mark { width: min(100%, 30rem); }
+        .hero-section__title { font-size: 3rem; }
     }
     @media (prefers-reduced-motion: reduce) {
         .hero-section .carousel-img { transform: none; transition: none; }
-        .hero-section__film-progress > span { transition: none; }
+        .hero-section__backdrop, .hero-section__film-progress > span, .hero-section__scroll { transition: none; }
+        .hero-section--arriving :is(.hero-section__drop, .hero-section__mark, .hero-section__scroll) { animation: none; }
     }
 </style>

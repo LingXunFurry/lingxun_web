@@ -1,19 +1,23 @@
 ---
 import '../styles/global.css'
 import '../styles/atmosphere.css'
+import '../styles/pixel-interior.css'
 import Navbar from '../components/Navbar.astro'
+import TavernLoadingDoor from '../components/TavernLoadingDoor.astro'
 import { siteContentSelectors } from '../lib/siteContent';
 
 const { title = '凌巽的酒馆', titleKey = '' } = Astro.props;
+const homePixel = Astro.url.pathname === '/';
 ---
 
 <!doctype html>
-<html lang="zh" class="scroll-smooth" data-api-base={import.meta.env.PUBLIC_API_BASE ?? ''}>
+<html lang="zh" class:list={['scroll-smooth', homePixel && 'pixel-home']} data-api-base={import.meta.env.PUBLIC_API_BASE ?? ''}>
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link id="site-favicon" rel="icon" href="/logo.png" />
         <link rel="stylesheet" href="/fonts/tavern-fonts.css" />
+        {homePixel && <link rel="preload" href="/fonts/fusion-pixel/fusion-pixel-10px-proportional-zh_hans.otf.woff2" as="font" type="font/woff2" crossorigin />}
         <meta name="generator" content={Astro.generator} />
         <title data-content-title={titleKey}>{title}</title>
         <style is:inline set:html={`html[data-site-content-pending] :is(${siteContentSelectors.join(',')}) { visibility: hidden !important; }`} />
@@ -41,10 +45,6 @@ const { title = '凌巽的酒馆', titleKey = '' } = Astro.props;
                 document.documentElement.dataset.loadMode = intro ? 'intro' : 'inline';
                 if (intro) {
                     document.documentElement.setAttribute('data-page-loading', '');
-                    const preload = document.createElement('link');
-                    preload.rel = 'preload'; preload.as = 'image';
-                    preload.href = '/images/loading/lingxun-run-32-v5.webp'; preload.fetchPriority = 'high';
-                    document.head.append(preload);
                 }
                 const preferred = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
                 document.documentElement.dataset.theme = saved === 'light' || saved === 'dark' ? saved : preferred;
@@ -85,7 +85,7 @@ const { title = '凌巽的酒馆', titleKey = '' } = Astro.props;
     <body>
         <div id="page-cover" role="status" aria-live="polite" aria-label="页面加载中">
             <div class="page-cover__inner">
-                <div class="page-cover__scene" aria-hidden="true"><span class="page-cover__runner"></span></div>
+                {homePixel ? <TavernLoadingDoor /> : <div class="page-cover__scene" aria-hidden="true"><span class="page-cover__runner"></span></div>}
                 <p class="page-cover__title">推门之前，稍候片刻</p>
                 <div class="page-cover__rule" aria-hidden="true"></div>
                 <p id="page-cover-message">正在备好照片与手记……</p>

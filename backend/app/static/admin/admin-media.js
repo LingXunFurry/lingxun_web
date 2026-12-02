@@ -31,10 +31,8 @@ async function loadHomepage() {
     const explicit = content.some(item => item.key === 'home.media_managed' && item.value === 'true');
     const hero = visible.filter(photo => photo.is_home_hero).sort((a, b) => a.hero_order - b.hero_order || a.id - b.id);
     const home = visible.filter(photo => photo.is_home_gallery).sort((a, b) => a.home_order - b.home_order || a.id - b.id);
-    const portrait = visible.filter(photo => photo.is_home_portrait).sort((a, b) => a.home_order - b.home_order || a.id - b.id)[0];
     homeDraft = {
         hero_ids: (hero.length || explicit ? hero : visible.slice(0, 4)).map(photo => photo.id),
-        portrait_id: portrait?.id ?? (explicit ? null : (hero.length ? hero[0] : visible[1] || visible[0])?.id ?? null),
         gallery_ids: (home.length || explicit ? home : visible).slice(0, 3).map(photo => photo.id),
     };
     homeDirty = false;
@@ -55,7 +53,7 @@ function storyArtwork(post) {
 function renderHomepage() {
     const stories = state.posts.filter(post => post.is_character_story).sort((a, b) => a.story_order - b.story_order || b.date.localeCompare(a.date) || b.id - a.id);
     document.getElementById('homeEditor').innerHTML = `
-        <section class="home-scene"><div><div class="home-scene__heading"><span class="home-scene__number">01</span><h4>酒馆首屏</h4></div><p>背景按这里的顺序轮播。右侧主照片可独立选择。</p><div class="home-scene__tools"><button class="btn ghost mini" data-content-group="hero">修改首屏文案</button></div></div><div><div class="photo-slots">${homeDraft.hero_ids.map((id, index) => renderPhotoSlot(id, '背景 ' + (index + 1), 'hero', index)).join('')}</div><button class="btn secondary mini" type="button" data-home-add ${homeDraft.hero_ids.length >= 12 ? 'disabled' : ''}>添加轮播照片</button><div class="single-photo" style="margin-top:1.5rem">${renderPhotoSlot(homeDraft.portrait_id, '首屏右侧主照片', 'portrait', 0)}</div></div></section>
+        <section class="home-scene"><div><div class="home-scene__heading"><span class="home-scene__number">01</span><h4>酒馆首屏</h4></div><p>背景按这里的顺序轮播。</p><div class="home-scene__tools"><button class="btn ghost mini" data-content-group="hero">编辑首屏文字与插画</button></div></div><div><div class="photo-slots">${homeDraft.hero_ids.map((id, index) => renderPhotoSlot(id, '背景 ' + (index + 1), 'hero', index)).join('')}</div><button class="btn secondary mini" type="button" data-home-add ${homeDraft.hero_ids.length >= 12 ? 'disabled' : ''}>添加轮播照片</button></div></section>
         <section class="home-scene"><div><div class="home-scene__heading"><span class="home-scene__number">02</span><h4>角色介绍</h4></div><p>人物资料与角色照片在这里编辑；未配照片时保留占位。</p></div><div>${state.characters.map(character => `<div class="story-record">${resolveAdminImage(character.image_url) ? `<img src="${escapeHtml(resolveAdminImage(character.image?.variants?.[0]?.src || character.image_url))}" alt="" loading="lazy">` : '<span class="photo-slot__empty">角色照片</span>'}<div><strong>${escapeHtml(character.name)}</strong><small>${character.is_visible ? '前台显示' : '已隐藏'} · 角色介绍照片</small></div><button class="btn secondary mini" data-open-character="${character.id}">编辑人物与照片</button></div>`).join('') || '<p>还没有角色。</p>'}<button class="btn ghost mini" data-go-tab="characters">管理角色介绍 →</button></div></section>
         <section class="home-scene"><div><div class="home-scene__heading"><span class="home-scene__number">03</span><h4>角色故事</h4></div><p>首页以书名、简介和章节目录展示，不再展示插图。故事与章节在独立栏目管理。</p></div><div>${stories.map(post => `<div class="story-record"><div><strong>${escapeHtml(post.title)}</strong><small>${post.is_published ? '前台显示' : '草稿 · 不显示'} · ${post.chapters?.length || 0} 个已公开章节 · 顺序 ${post.story_order}</small></div><button class="btn secondary mini" data-open-story="${post.id}">编辑故事与章节</button></div>`).join('') || '<p>尚无角色故事。</p>'}<button class="btn ghost mini" data-go-tab="stories">管理故事 →</button></div></section>
         <section class="home-scene"><div><div class="home-scene__heading"><span class="home-scene__number">04</span><h4>旅途留影 · 三张图</h4></div><p>最多三张，从左到右排列；新增时先填前面的空位，移除后后图前移。不自动补入其他照片。</p><div class="home-scene__tools"><button class="btn ghost mini" data-content-group="home_gallery">修改此幕文案</button></div></div><div class="photo-slots">${[0, 1, 2].map(index => renderPhotoSlot(homeDraft.gallery_ids[index], '第 ' + (index + 1) + ' 张', 'gallery', index)).join('')}</div></section>
@@ -116,29 +114,30 @@ async function optimizeMedia(indices) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('adminTheme').addEventListener('click', () => {
+    document.querySelectorAll('[data-admin-theme]').forEach(button => button.addEventListener('click', () => {
         const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
         document.documentElement.dataset.theme = theme;
         localStorage.setItem('lingxun-theme', theme);
-    });
+    }));
     document.addEventListener('click', async event => {
         const button = event.target.closest('button');
         if (!button) return;
         try {
             if (button.dataset.goTab) setTab(button.dataset.goTab);
-            if (button.dataset.contentGroup) { setTab('content'); await loadSiteContent(); const group = siteContent.find(item => item.key.startsWith(button.dataset.contentGroup + '.'))?.group_name; if (group) document.getElementById('contentGroup').value = group; document.getElementById('contentSearch').value = ''; renderSiteContent(); document.getElementById('contentGroup').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }
+            if (button.dataset.contentGroup) { setTab('content'); await loadSiteContent(); const group = siteContent.find(item => item.key.startsWith(button.dataset.contentGroup + '.'))?.group_name; if (group) document.getElementById('contentGroup').value = group; document.getElementById('contentSearch').value = ''; document.getElementById('contentType').value = ''; renderSiteContent(); document.getElementById('contentGroup').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }
             if (button.dataset.openStory) { setTab('stories'); await loadPosts(); fillPostForm(state.posts.find(post => post.id === Number(button.dataset.openStory))); document.getElementById('postForm').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }
             if (button.dataset.openCharacter) { setTab('characters'); await loadCharacters(); fillCharacterForm(state.characters.find(character => character.id === Number(button.dataset.openCharacter))); document.getElementById('characterForm').scrollIntoView({ block: 'start' }); }
             if (button.hasAttribute('data-home-add')) await openMediaPicker('添加首屏轮播照片', photo => { if (homeDraft.hero_ids.includes(photo.id)) return showStatus('这张照片已经在轮播中。', true); homeDraft.hero_ids.push(photo.id); markHomeDirty(); renderHomepage(); });
             if (button.dataset.homePick) {
                 const group = button.dataset.homePick, index = Number(button.dataset.index);
-                await openMediaPicker(group === 'gallery' ? `旅途留影 · 第 ${index + 1} 张` : group === 'portrait' ? '首屏右侧主照片' : '首屏轮播照片', photo => {
-                    if (group === 'portrait') homeDraft.portrait_id = photo.id;
-                    else { const list = group === 'hero' ? homeDraft.hero_ids : homeDraft.gallery_ids; if (list.some((id, i) => id === photo.id && i !== index)) return showStatus('这个区域已使用这张照片，请选择另一张。', true); list[Math.min(index, list.length)] = photo.id; }
+                await openMediaPicker(group === 'gallery' ? `旅途留影 · 第 ${index + 1} 张` : '首屏轮播照片', photo => {
+                    const list = group === 'hero' ? homeDraft.hero_ids : homeDraft.gallery_ids;
+                    if (list.some((id, i) => id === photo.id && i !== index)) return showStatus('这个区域已使用这张照片，请选择另一张。', true);
+                    list[Math.min(index, list.length)] = photo.id;
                     markHomeDirty(); renderHomepage();
                 });
             }
-            if (button.dataset.homeClear) { const group = button.dataset.homeClear; if (group === 'portrait') homeDraft.portrait_id = null; else { const list = group === 'hero' ? homeDraft.hero_ids : homeDraft.gallery_ids; list.splice(Number(button.dataset.index), 1); } markHomeDirty(); renderHomepage(); }
+            if (button.dataset.homeClear) { const list = button.dataset.homeClear === 'hero' ? homeDraft.hero_ids : homeDraft.gallery_ids; list.splice(Number(button.dataset.index), 1); markHomeDirty(); renderHomepage(); }
             if (button.hasAttribute('data-home-earlier')) { const index = Number(button.dataset.homeEarlier); [homeDraft.hero_ids[index - 1], homeDraft.hero_ids[index]] = [homeDraft.hero_ids[index], homeDraft.hero_ids[index - 1]]; markHomeDirty(); renderHomepage(); }
             if (button.hasAttribute('data-pick-photo')) { const photo = photoById(Number(button.dataset.pickPhoto)); document.getElementById('mediaPicker').close(); pickerCallback?.(photo); }
             if (button.hasAttribute('data-optimize-image')) await optimizeMedia([Number(button.dataset.optimizeImage)]);

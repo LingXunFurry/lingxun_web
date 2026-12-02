@@ -1,5 +1,5 @@
 ---
-import SceneOrnament from './SceneOrnament.astro';
+import HomePixelArt from './HomePixelArt.astro';
 const schedules = [
     { id: 'con-01', name: '绒爪兽聚', location: '重庆 · 南岸区', startDate: '2026-05-02', endDate: '2026-05-04', description: '小龙第一次参加兽聚' },
     { id: 'con-02', name: '福瑞八奇物志', location: '成都 · 武侯区', startDate: '2026-07-24', endDate: '2026-07-26', description: '暑期档兽聚，会带着新装备和新物料登场（？' },
@@ -26,7 +26,7 @@ const socialIconPath = (icon: string, name: string) => {
 ---
 
 <section id="final-section" class="final-section" aria-labelledby="schedule-title">
-    <SceneOrnament kind="map" />
+    <HomePixelArt kind="contact" />
     <div class="site-container final-section__inner">
         <div class="final-section__column" data-reveal>
             <div class="eyebrow">未来行程 / On The Road</div>
@@ -67,8 +67,8 @@ const socialIconPath = (icon: string, name: string) => {
     <footer class="site-footer final-section__footer">
         <div class="site-container final-section__footer-inner">
             <span id="footer-copyright" class="meta">© {new Date().getFullYear()} LINGXUN'S TAVERN</span>
-            <span id="footer-hud-feedback" class="final-section__feedback" role="status" aria-live="polite"></span>
             <div class="final-section__secret">
+                <span id="footer-hud-feedback" class="final-section__feedback" role="status" aria-live="polite"></span>
                 <button id="entry-trigger" type="button">敲门三次</button>
                 <span id="system-log-btn">酒馆暗门</span>
             </div>
@@ -245,13 +245,23 @@ import { loadSiteContent, siteFormat, siteText } from '../lib/siteContent';
     .final-section__friends { width: 100%; margin-top: 1rem; }
     .final-section__footer { padding-block: 1rem; }
     .final-section__footer-inner { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 58px; }
-    .final-section__secret { display: flex; align-items: center; gap: 1rem; color: var(--steel-soft); font-size: 0.8rem; }
-    .final-section__secret button { min-height: 44px; padding: 0.4rem 0; border: 0; background: transparent; color: var(--gold); cursor: pointer; }
-    .final-section__secret span { color: var(--steel-soft); }
-    .final-section__feedback { position: absolute; right: 8rem; bottom: 3.8rem; max-width: min(22rem, calc(100vw - 2rem)); color: var(--red-soft); opacity: 0; transform: translateY(0.4rem); transition: opacity 180ms ease, transform 180ms ease; }
+    .final-section__secret { position: relative; display: flex; align-items: center; gap: .8rem; color: var(--steel-soft); font-size: .8rem; }
+    #entry-trigger { min-height: 44px; padding: .35rem .15rem; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--gold); font-weight: 700; cursor: pointer; }
+    #entry-trigger:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .25em; }
+    .final-section__feedback {
+        position: absolute; right: 0; bottom: calc(100% + .42rem); z-index: 2;
+        width: max-content; max-width: min(22rem, calc(100vw - 2 * var(--space-page)));
+        padding: .55rem .8rem; border: 1px solid #c5a36a; border-left: 3px solid #c5a36a; border-radius: 5px;
+        background: #1b232e; box-shadow: 2px 3px 0 #10151c99; color: #f6eee1;
+        opacity: 0; transform: translateY(.3rem); transition: opacity 180ms ease, transform 180ms ease;
+        pointer-events: none; overflow-wrap: anywhere;
+    }
     .final-section__feedback.is-visible { opacity: 1; transform: translateY(0); }
-    .final-section__feedback[data-tone="warn"] { color: var(--gold); }
-    .final-section__feedback[data-tone="success"] { color: #9ec5a8; }
+    :root[data-theme="light"] .final-section__feedback { background: #fffdf9; border-color: #978873; box-shadow: 2px 3px 0 #66584a38; color: #3d3327; }
+    .final-section__feedback[data-tone="warn"] { border-left-color: #e6bf67; }
+    .final-section__feedback[data-tone="success"] { border-left-color: #a2caae; }
+    :root[data-theme="light"] .final-section__feedback[data-tone="warn"] { border-left-color: #a76529; }
+    :root[data-theme="light"] .final-section__feedback[data-tone="success"] { border-left-color: #52744f; }
 
     @media (min-width: 900px) {
         .final-section__inner { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
@@ -266,6 +276,8 @@ import { loadSiteContent, siteFormat, siteText } from '../lib/siteContent';
 
     @media (max-width: 520px) {
         .final-section__footer-inner { align-items: flex-start; flex-direction: column; padding-block: 0.8rem; }
-        .final-section__feedback { right: auto; bottom: 4.7rem; left: 0; }
+        .final-section__secret { position: static; }
+        .final-section__feedback { right: auto; left: 0; }
     }
+    @media (prefers-reduced-motion: reduce) { .final-section__feedback { transition: none; transform: none; } }
 </style>

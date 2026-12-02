@@ -1,6 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import SceneOrnament from './SceneOrnament.astro';
+import HomePixelArt from './HomePixelArt.astro';
 import { postTagLabel } from '../lib/postLabels';
 
 const allPosts = await getCollection('posts');
@@ -9,7 +9,7 @@ const latestPosts = sortedPosts.slice(0, 3);
 ---
 
 <section class="home-feed-section" aria-labelledby="home-feed-title">
-    <SceneOrnament kind="notice" />
+    <HomePixelArt kind="notes" />
     <div class="site-container home-feed-section__inner">
         <header class="home-feed-section__heading" data-reveal>
             <div>
@@ -30,7 +30,7 @@ const latestPosts = sortedPosts.slice(0, 3);
             ))}
         </div>
 
-        <div class="home-feed-section__footer" data-reveal data-reveal-edge style="--reveal-delay: 220ms">
+        <div class="home-feed-section__footer">
             <span class="meta">NOTES / 记录持续更新</span>
             <a href="/posts/" class="button button--accent">查阅全部手记 <span aria-hidden="true">→</span></a>
         </div>

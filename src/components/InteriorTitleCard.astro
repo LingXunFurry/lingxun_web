@@ -1,0 +1,22 @@
+---
+const illustrations = {
+    gallery: 'gallery-wall.webp',
+    posts: 'notice-board.webp',
+    post: 'reading-desk.webp',
+    friends: 'letter-shelf.webp',
+} as const;
+
+interface Props {
+    scene: keyof typeof illustrations;
+    class: string;
+}
+
+const { scene, class: className } = Astro.props;
+const source = `/images/pixel-tavern/${illustrations[scene]}`;
+---
+
+<header class:list={['interior-title-card', className]} data-reveal data-reveal-edge>
+    <div class="interior-title-card__copy"><slot /></div>
+    <div class="interior-title-card__art" aria-hidden="true" data-site-artwork={`${scene}.scene_art`}
+        data-default-artwork={source} style={`--title-art: url('${source}')`}></div>
+</header>

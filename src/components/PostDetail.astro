@@ -1,34 +1,35 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SceneOrnament from './SceneOrnament.astro';
+import InteriorTitleCard from './InteriorTitleCard.astro';
 const { slug = '' } = Astro.props;
 ---
 
 <Layout title="动态详情 | 凌巽的酒馆">
-    <main data-post-slug={slug} class="dynamic-post-page" aria-labelledby="post-title">
-        <SceneOrnament kind="book" />
+    <main data-post-slug={slug} class="dynamic-post-page pixel-interior" aria-labelledby="post-title">
         <div class="site-container dynamic-post-page__inner">
             <a href="/posts/" class="dynamic-post-page__back"><span aria-hidden="true">←</span> 返回最近手记</a>
             <div id="dynamic-post-loading" class="dynamic-state">正在打开这张手记……</div>
 
             <article id="dynamic-post" class="hidden">
-                <header class="dynamic-post-page__header" data-reveal>
+                <InteriorTitleCard class="dynamic-post-page__header" scene="post">
                     <div class="dynamic-post-page__meta"><span id="post-date" class="meta"></span><span id="post-tag" class="tag"></span></div>
                     <h1 id="post-title"></h1>
                     <p id="post-desc"></p>
-                </header>
-                <div id="post-media" class="dynamic-post-page__media hidden"></div>
-                <nav id="story-contents" class="story-contents hidden" aria-label="故事章节目录">
-                    <details open>
-                        <summary>章节目录 <span id="story-chapter-count" class="meta"></span></summary>
-                        <ol id="story-chapter-links"></ol>
-                    </details>
-                </nav>
-                <nav id="chapter-nav-top" class="chapter-navigation hidden" aria-label="章节切换"></nav>
-                <header id="chapter-heading" class="chapter-heading hidden"><span id="chapter-progress" class="meta"></span><h2 id="chapter-title"></h2></header>
-                <div id="post-content" class="markdown-body dynamic-post-page__body" data-reveal style="--reveal-delay: 120ms"></div>
-                <nav id="chapter-nav-bottom" class="chapter-navigation hidden" aria-label="文末章节切换"></nav>
-                <aside id="post-resources" class="dynamic-post-page__resources hidden"></aside>
+                </InteriorTitleCard>
+                <div class="dynamic-post-page__reading">
+                    <div id="post-media" class="dynamic-post-page__media hidden"></div>
+                    <nav id="story-contents" class="story-contents hidden" aria-label="故事章节目录">
+                        <details open>
+                            <summary>章节目录 <span id="story-chapter-count" class="meta"></span></summary>
+                            <ol id="story-chapter-links"></ol>
+                        </details>
+                    </nav>
+                    <nav id="chapter-nav-top" class="chapter-navigation hidden" aria-label="章节切换"></nav>
+                    <header id="chapter-heading" class="chapter-heading hidden"><span id="chapter-progress" class="meta"></span><h2 id="chapter-title"></h2></header>
+                    <div id="post-content" class="markdown-body dynamic-post-page__body" data-reveal style="--reveal-delay: 120ms"></div>
+                    <nav id="chapter-nav-bottom" class="chapter-navigation hidden" aria-label="文末章节切换"></nav>
+                    <aside id="post-resources" class="dynamic-post-page__resources hidden"></aside>
+                </div>
             </article>
 
             <section id="comments-section" class="comments-section hidden" aria-labelledby="comments-title">

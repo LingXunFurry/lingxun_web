@@ -41,7 +41,10 @@ const bindings: Record<string, Binding> = {
     'site.friends_title': ['title[data-content-title="site.friends_title"]'],
     'site.description': ['meta[name="description"]', 'content'],
     'site.favicon': ['#site-favicon', 'image-href'],
-    'hero.scroll_hint': ['.hero-section__scroll .meta'],
+    'hero.scroll_hint': ['.hero-section__scroll > span'],
+    'hero.carousel_label': ['.hero-section__film-controls', 'aria-label'],
+    'hero.previous_label': ['#hero-photo-prev', 'control-label'],
+    'hero.next_label': ['#hero-photo-next', 'control-label'],
     'gallery.grid_loading': ['#gallery-loading'],
     'posts.read': ['.note-card__more', 'text-node'],
     'posts.no_cover': ['.post-card__cover-empty'],
@@ -49,8 +52,7 @@ const bindings: Record<string, Binding> = {
     'post.resources_title': ['#post-resources > .eyebrow'],
     'post.attachments_title': ['#post-resources [data-resource-title="attachments"]'],
     'post.links_title': ['#post-resources [data-resource-title="links"]'],
-    'gallery.index_label': ['.gallery-page__index > span:first-child'],
-    'gallery.count_unit': ['.gallery-page__index > span:last-child'],
+    'gallery.count_unit': ['.gallery-page__count > span'],
     'gallery.all': ['[data-filter="全部"]'],
     'gallery.character_label': ['.gallery-character-label'],
     'gallery.all_characters': ['[data-character-filter="all"]'],
@@ -73,11 +75,7 @@ const bindings: Record<string, Binding> = {
     'egg.days_unit': ['.memory-card > span:last-child'],
     'egg.message_note': ['.egg-card--message .egg-card__label > .meta'],
     'egg.quest_note': ['.egg-quest__copy .egg-card__label > .meta'],
-    'egg.ticket_label': ['#quest-draw-ticket > .tag'],
-    'hero.photo_label': ['.hero-section__portrait-label'],
-    'hero.photo_caption': ['.hero-section__portrait-caption > span:first-child'],
-    'hero.photo_number': ['.hero-section__portrait-caption > span:last-child'],
-    'story.art_caption': ['.story-book__art > .meta:not(.story-book__bookmark)'],
+    'egg.ticket_label': ['.egg-quest__waiting'],
     'friends.note': ['.friend-card__note > .meta'],
     'common.back_home': ['.friends-page__footer > a, .archive-page__footer > a, .gallery-page__footer > a', 'text-node'],
     'posts.keyword_label': ['.post-search__field:first-child > span'],
@@ -101,17 +99,8 @@ const bindings: Record<string, Binding> = {
     'navbar.friends': ['#navbar a.site-nav__link[href="/friends/"]'],
     'navbar.external_notice': ['.site-nav__contact-note'],
     'navbar.empty': ['.site-nav__contact-empty'],
-    'hero.eyebrow': ['.hero-section .eyebrow'],
-    'hero.note': ['.hero-section__note'],
     'hero.title_main': ['#hero-title', 'text-node'],
     'hero.title_accent': ['#hero-title span'],
-    'hero.subtitle': ['.hero-section__subtitle'],
-    'hero.body': ['.hero-section__body'],
-    'hero.primary_action': ['.hero-section__actions a:first-child', 'text-node'],
-    'hero.secondary_action': ['.hero-section__actions a:last-child', 'text-node'],
-    'character.photo_label': ['.character-section__photo-label'],
-    'character.photo_caption': ['.character-section__photo-caption > span:first-child'],
-    'character.photo_category': ['.character-section__photo-caption > span:last-child'],
     'character.eyebrow': ['.character-selection .eyebrow'],
     'story.eyebrow': ['.story-section__heading .eyebrow'],
     'story.title_main': ['#story-title-main'],
@@ -183,7 +172,7 @@ const bindings: Record<string, Binding> = {
 };
 
 export const siteContentSelectors = [...new Set(Object.values(bindings)
-    .filter(([, mode]) => mode !== 'aria-label' && mode !== 'content' && mode !== 'image-href')
+    .filter(([, mode]) => mode !== 'aria-label' && mode !== 'control-label' && mode !== 'content' && mode !== 'image-href')
     .map(([selector]) => selector))];
 
 export async function initSiteContent() {
@@ -198,6 +187,14 @@ export async function initSiteContent() {
 async function applySiteContent() {
     const entries = await loadSiteContent();
     if (!entries) throw new Error('Site content unavailable');
+    document.querySelectorAll<HTMLElement>('[data-site-artwork]').forEach(element => {
+        const value = siteText(element.dataset.siteArtwork!, '').trim();
+        if (!value || value === element.dataset.defaultArtwork) return;
+        const image = resolveSiteImage(value);
+        if (!image) return;
+        element.style.setProperty('--site-artwork', `url(${JSON.stringify(image)})`);
+        element.setAttribute('data-custom-artwork', '');
+    });
     const applied = new WeakMap<Element, Set<string>>();
     const apply = () => {
         for (const entry of entries) {
@@ -225,6 +222,9 @@ async function applySiteContent() {
                         element.removeAttribute('srcset');
                         element.setAttribute(attribute, url);
                     }
+                } else if (mode === 'control-label') {
+                    element.setAttribute('aria-label', entry.value);
+                    element.setAttribute('title', entry.value);
                 } else if (mode === 'placeholder' || mode === 'content' || mode === 'aria-label') {
                     if (element.getAttribute(mode) !== entry.value) element.setAttribute(mode, entry.value);
                 } else if (mode === 'text-node') {

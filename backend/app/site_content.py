@@ -1,3 +1,19 @@
+RETIRED_SITE_CONTENT = {
+    "hero.eyebrow", "hero.note", "hero.subtitle", "hero.body", "hero.primary_action", "hero.secondary_action",
+    "hero.photo_label", "hero.photo_caption", "hero.photo_number",
+    "character.photo_label", "character.photo_caption", "character.photo_category", "story.art_caption",
+    "gallery.index_label",
+    "gallery.side_left", "gallery.side_right", "posts.side_left", "posts.side_right",
+    "post.side_left", "post.side_right", "friends.side_left", "friends.side_right",
+}
+
+TITLE_CARD_ART = [
+    ("gallery.scene_art", "画廊页", "标题卡片右侧插画", "/images/pixel-tavern/gallery-wall.webp", "image"),
+    ("posts.scene_art", "动态页", "标题卡片右侧插画", "/images/pixel-tavern/notice-board.webp", "image"),
+    ("post.scene_art", "动态详情", "标题卡片右侧插画", "/images/pixel-tavern/reading-desk.webp", "image"),
+    ("friends.scene_art", "友链页", "标题卡片右侧插画", "/images/pixel-tavern/letter-shelf.webp", "image"),
+]
+
 DEFAULT_SITE_CONTENT = [
     ("final.number_format", "行程与联系", "号码显示模板（{number}）", "ID {number}", "text"),
     ("egg.menu_date_format", "酒馆暗门", "酒单日期行（{month}/{day}/{title}）", "{month}月{day}日 / {title}", "text"),
@@ -37,7 +53,7 @@ DEFAULT_SITE_CONTENT = [
     ("site.post_title", "站点信息", "文章标题模板（{title}/{brand}）", "{title} | {brand}", "text"),
     ("site.description", "站点信息", "网站描述", "欢迎来到凌巽的个人网站,这里展示了我的设定背景,日常动态还有精美照片,以及更多未发现的东西?", "textarea"),
     ("site.favicon", "站点信息", "浏览器站点图标", "/logo.png", "image"),
-    ("hero.scroll_hint", "首页首屏", "向下翻页提示", "向下翻页", "text"),
+    ("hero.scroll_hint", "首页首屏", "向下入口文字", "角色介绍", "text"),
     ("gallery.grid_loading", "画廊页", "照片列表加载提示", "正在整理照片……", "text"),
     ("gallery.default_title", "画廊页", "照片无标题时显示", "旅途留影", "text"),
     ("gallery.uncategorized", "画廊页", "照片未分类时显示", "未分类", "text"),
@@ -240,6 +256,20 @@ DEFAULT_SITE_CONTENT = [
     ("egg.menu3.title", "今日酒单", "酒单三名称", "风龙书页", "text"),
     ("egg.menu3.intro", "今日酒单", "酒单三介绍", "魔法书翻到一半，杯中也该有一点清爽的风。", "textarea"),
     ("egg.menu3.drinks", "今日酒单", "酒单三（每行：酒名 | 原料）", "莫希托 | 白朗姆酒、薄荷、青柠、苏打水\n螺丝起子 | 伏特加、橙汁\n蓝色夏威夷 | 朗姆酒、蓝橙酒、菠萝汁、椰奶", "textarea"),
+    ("hero.carousel_label", "首页首屏", "轮播区域辅助名称", "首屏照片轮播", "text"),
+    ("hero.previous_label", "首页首屏", "轮播上一张按钮", "上一张背景照片", "text"),
+    ("hero.next_label", "首页首屏", "轮播下一张按钮", "下一张背景照片", "text"),
+    ("hero.pause_label", "首页首屏", "轮播暂停按钮", "暂停背景轮播", "text"),
+    ("hero.resume_label", "首页首屏", "轮播继续按钮", "继续背景轮播", "text"),
+    ("hero.wordmark_image", "首页首屏", "像素标题图（建议使用透明宽图）", "/src/assets/pixel-tavern/wordmark.png", "image"),
+    ("hero.threshold_image", "首页首屏", "底部像素窗台（建议使用 3:2 透明图）", "/src/assets/pixel-tavern/threshold.png", "image"),
+    ("home_art.character", "角色登记", "角色介绍背景插画", "/src/assets/pixel-tavern/character.png", "image"),
+    ("home_art.stories", "角色故事", "故事集背景插画", "/src/assets/pixel-tavern/library.png", "image"),
+    ("home_art.photos", "首页留影", "留影背景插画", "/src/assets/pixel-tavern/photowall.png", "image"),
+    ("home_art.notes", "首页手记", "手记背景插画", "/src/assets/pixel-tavern/notice.png", "image"),
+    ("home_art.contact", "首页末幕", "行程与联系背景插画", "/src/assets/pixel-tavern/crossroads.png", "image"),
+    ("home_art.egg", "酒馆暗门", "暗门房间背景插画", "/src/assets/pixel-tavern/back-room.png", "image"),
+    *TITLE_CARD_ART,
 ]
 
 

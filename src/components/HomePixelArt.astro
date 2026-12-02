@@ -1,0 +1,22 @@
+---
+import { getImage, Image } from 'astro:assets';
+import character from '../assets/pixel-tavern/character.png';
+import library from '../assets/pixel-tavern/library.png';
+import photowall from '../assets/pixel-tavern/photowall.png';
+import notice from '../assets/pixel-tavern/notice.png';
+import crossroads from '../assets/pixel-tavern/crossroads.png';
+import backRoom from '../assets/pixel-tavern/back-room.png';
+
+const scenes = { character, stories: library, photos: photowall, notes: notice, contact: crossroads, egg: backRoom };
+const { kind } = Astro.props as { kind: keyof typeof scenes };
+const scene = scenes[kind];
+const defaultPath = `/src/assets/pixel-tavern/${{ stories: 'library', photos: 'photowall', notes: 'notice', contact: 'crossroads', egg: 'back-room', character: 'character' }[kind]}.png`;
+const mobile = await getImage({ src: scene, width: 720, format: 'webp', quality: 78 });
+---
+<div class:list={['home-pixel-art', `home-pixel-art--${kind}`]} data-site-artwork={`home_art.${kind}`} data-default-artwork={defaultPath} style={`--scene-frame: url('${mobile.src}')`} aria-hidden="true">
+    <picture>
+        <source media="(max-width: 700px)" srcset={mobile.src} />
+        <Image src={scene} widths={[640, 1280, 1536]} sizes="100vw" format="webp" quality={80} alt="" loading="lazy" decoding="async" />
+    </picture>
+</div>
+<span class:list={['home-scene-divider', `home-scene-divider--${kind}`]} aria-hidden="true"></span>

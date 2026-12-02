@@ -116,6 +116,14 @@ class HomepageAdminTests(unittest.TestCase):
         marker = self.db.scalar(select(SiteContent).where(SiteContent.key == 'home.media_managed'))
         self.assertEqual(marker.value, 'true')
 
+    def test_homepage_save_keeps_legacy_portrait_when_current_editor_omits_it(self):
+        self.db.get(GalleryPhoto, 2).is_home_portrait = True
+        self.db.commit()
+        save_homepage_media(HomepageMediaIn(hero_ids=[3], gallery_ids=[1]), _='test', db=self.db)
+        self.assertTrue(self.db.get(GalleryPhoto, 2).is_home_portrait)
+        self.assertTrue(self.db.get(GalleryPhoto, 3).is_home_hero)
+        self.assertTrue(self.db.get(GalleryPhoto, 1).is_home_gallery)
+
     def test_empty_selection_is_explicit_and_duplicates_or_hidden_are_rejected(self):
         save_homepage_media(HomepageMediaIn(), _='test', db=self.db)
         for values in ({'gallery_ids': [1, 1]}, {'hero_ids': [4]}, {'portrait_id': 999}):

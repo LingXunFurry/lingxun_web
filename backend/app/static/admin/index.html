@@ -671,6 +671,7 @@
 </head>
 <body>
     <section id="loginView" class="login-shell">
+        <button type="button" class="btn ghost login-theme" data-admin-theme>切换明暗</button>
         <div class="login-panel">
             <div class="eyebrow">凌巽酒馆 / Admin</div>
             <h1 class="login-title">后台<span>登记簿</span></h1>
@@ -721,7 +722,7 @@
                     <div class="eyebrow">Tavern Ledger</div>
                 <h2 class="page-title" id="pageTitle">首页<span>编排</span></h2>
                 </div>
-                <div class="actions"><a class="btn ghost" href="/" target="_blank" rel="noopener">查看网站 ↗</a><button class="btn ghost" id="adminTheme" type="button">切换明暗</button><button class="btn secondary" id="refreshBtn">刷新内容 <span aria-hidden="true">↻</span></button></div>
+                <div class="actions"><a class="btn ghost" href="/" target="_blank" rel="noopener">查看网站 ↗</a><button class="btn ghost" id="adminTheme" data-admin-theme type="button">切换明暗</button><button class="btn secondary" id="refreshBtn">刷新内容 <span aria-hidden="true">↻</span></button></div>
             </div>
             <div class="page-location" id="pageLocation">首页 / 各幕图片与内容</div>
 
@@ -751,7 +752,6 @@
                         <div class="home-image-options">
                             <strong>首页用途</strong>
                             <label class="checkbox-row"><input name="is_home_hero" type="checkbox" /> 首屏背景轮播</label>
-                            <label class="checkbox-row"><input name="is_home_portrait" type="checkbox" /> 首屏右侧主照片</label>
                             <label class="checkbox-row"><input name="is_home_gallery" type="checkbox" /> 首页旅途留影预览</label>
                         </div>
                         <div class="two">
@@ -1034,9 +1034,12 @@
             </section>
 
             <section id="contentTab" class="tab-view hidden">
-                <label>按前台文字或设置名称查找<input id="contentSearch" type="search" placeholder="例如：翻开一页、旅途留影、封面" /></label>
-                <label>页面 <select id="contentGroup" aria-label="选择编辑页面"></select></label>
-                <div id="contentFields" class="form-grid" style="margin-top:20px"></div>
+                <div class="content-filters">
+                    <label>页面 <select id="contentGroup" aria-label="选择编辑页面"></select></label>
+                    <label>字段类型 <select id="contentType"><option value="">全部</option><option value="image">图片</option><option value="text">文字</option></select></label>
+                    <label>搜索全部页面<input id="contentSearch" type="search" placeholder="例如：向下入口、背景插画" /></label>
+                </div>
+                <div id="contentFields" class="form-grid"></div>
             </section>
             <section id="securityTab" class="tab-view hidden">
                 <form id="passwordForm" class="panel form-grid">
@@ -1367,13 +1370,19 @@
 
         function renderSiteContent() {
             const keyword = $('#contentSearch').value.trim().toLocaleLowerCase();
-            $('#contentFields').innerHTML = siteContent.filter(item => keyword ? `${item.label} ${item.value} ${item.group_name}`.toLocaleLowerCase().includes(keyword) : item.group_name === $('#contentGroup').value).map(item => `
-                <form class="form-grid" data-content-form="${item.id}" style="padding-block:16px;border-bottom:1px solid var(--line)">
+            const group = $('#contentGroup').value;
+            const type = $('#contentType').value;
+            const fields = siteContent.filter(item => {
+                if (type && (item.content_type === 'image' ? 'image' : 'text') !== type) return false;
+                return keyword ? `${item.label} ${item.value} ${item.group_name}`.toLocaleLowerCase().includes(keyword) : item.group_name === group;
+            });
+            $('#contentFields').innerHTML = fields.map(item => `
+                <form class="form-grid content-field" data-content-form="${item.id}">
                     <small class="content-source">前台位置：${escapeHtml(contentGroupName(item.group_name))}</small>
                     <label>${escapeHtml(item.label)}<textarea name="value" rows="${item.content_type === 'textarea' ? 4 : 2}" style="min-height:64px">${escapeHtml(contentDrafts.get(item.id) ?? item.value)}</textarea></label>
-                    ${item.content_type === 'image' ? `<img data-content-preview class="upload-preview hidden" alt="${escapeHtml(item.label)}预览"><label>上传图片<input type="file" name="image" accept="image/*"></label>` : ''}
+                    ${item.content_type === 'image' ? `<img data-content-preview class="upload-preview hidden" alt="${escapeHtml(item.label)}预览"><label>上传图片<input type="file" name="image" accept="image/*"></label>${item.key.endsWith('.scene_art') || item.key.startsWith('home_art.') || item.key.startsWith('hero.') ? '<small class="muted">清空并保存即可恢复内置图片。</small>' : ''}` : ''}
                     <div class="actions"><button class="btn" type="submit">保存</button><button class="btn ghost" type="button" data-content-clear>清空</button><span class="muted" data-content-state role="status">${contentDrafts.has(item.id) ? '未保存' : '已保存'}</span></div>
-                </form>`).join('');
+                </form>`).join('') || '<p class="helper">没有符合条件的字段。</p>';
             $('#contentFields').querySelectorAll('form').forEach(form => {
                 rememberContentDraft(form);
                 const value = form.elements.value.value;
@@ -1382,6 +1391,7 @@
         }
 
         $('#contentGroup').addEventListener('change', renderSiteContent);
+        $('#contentType').addEventListener('change', renderSiteContent);
         $('#contentSearch').addEventListener('input', renderSiteContent);
         $('#contentFields').addEventListener('input', event => {
             if (event.target.name === 'value') rememberContentDraft(event.target.closest('form'));
@@ -1459,7 +1469,6 @@
                                         <input data-gallery-location="${item.id}" value="${escapeHtml(item.location || "")}" placeholder="地点" aria-label="照片地点">
                                         <input data-gallery-characters="${item.id}" value="${escapeHtml((item.character_ids || []).join(","))}" placeholder="角色 ID，例如 1,2" aria-label="绑定角色 ID">
                                         <label class="checkbox-row"><input data-gallery-hero="${item.id}" type="checkbox" ${item.is_home_hero ? "checked" : ""}> 首屏轮播</label>
-                                        <label class="checkbox-row"><input data-gallery-portrait="${item.id}" type="checkbox" ${item.is_home_portrait ? "checked" : ""}> 首屏右侧主照片</label>
                                         <label class="checkbox-row"><input data-gallery-home="${item.id}" type="checkbox" ${item.is_home_gallery ? "checked" : ""}> 首页旅途留影（三张预览）</label>
                                     </div>
                                 </td>
@@ -2102,12 +2111,11 @@
                     const homeOrder = document.querySelector(`[data-gallery-home-order="${saveId}"]`).value;
                     const characters = document.querySelector(`[data-gallery-characters="${saveId}"]`).value;
                     const isHomeHero = document.querySelector(`[data-gallery-hero="${saveId}"]`).checked;
-                    const isHomePortrait = document.querySelector(`[data-gallery-portrait="${saveId}"]`).checked;
                     const isHomeGallery = document.querySelector(`[data-gallery-home="${saveId}"]`).checked;
                     await request(`/api/admin/gallery/${saveId}`, {
                         method: "PATCH",
                         headers: authHeaders({ "Content-Type": "application/json" }),
-                        body: JSON.stringify({ title, description, category, date, location, sort_order: Number(order), character_ids: parseLines(characters).flatMap((value) => value.split(",").map((item) => item.trim()).filter((item) => /^\d+$/.test(item)).map(Number)), is_home_hero: isHomeHero, hero_order: Number(heroOrder), is_home_portrait: isHomePortrait, is_home_gallery: isHomeGallery, home_order: Number(homeOrder) }),
+                        body: JSON.stringify({ title, description, category, date, location, sort_order: Number(order), character_ids: parseLines(characters).flatMap((value) => value.split(",").map((item) => item.trim()).filter((item) => /^\d+$/.test(item)).map(Number)), is_home_hero: isHomeHero, hero_order: Number(heroOrder), is_home_gallery: isHomeGallery, home_order: Number(homeOrder) }),
                     });
                     await loadGallery();
                     showStatus("照片信息已保存");

@@ -7,6 +7,7 @@ import GallerySection from '../components/GallerySection.astro';
 import FeedSection from '../components/FeedSection.astro';
 import FinalSection from '../components/FinalSection.astro';
 import EasterEgg from '../components/EasterEgg.astro';
+import '../styles/home-pixel.css';
 ---
 
 <Layout title="凌巽的酒馆" titleKey="site.home_title">
@@ -43,6 +44,7 @@ import EasterEgg from '../components/EasterEgg.astro';
         const getStages = () => Array.from(home.children).filter((element): element is HTMLElement =>
             element instanceof HTMLElement
             && element.tagName === 'SECTION'
+            && !element.hidden
             && !element.classList.contains('egg-section')
             && !element.classList.contains('hidden'),
         );
@@ -87,12 +89,30 @@ import EasterEgg from '../components/EasterEgg.astro';
             const stages = getStages();
             if (stages.length < 2) return;
 
+            // A tall scene scrolls with the page. Advance only after its visible edge is reached.
+            const scrollY = window.scrollY;
+            const room = window.innerHeight - 76;
+            const tallStage = stages.findIndex(stage => {
+                const bounds = stage.getBoundingClientRect();
+                return bounds.height > room + 2 && bounds.top <= 78 && bounds.bottom >= window.innerHeight - 2;
+            });
+            if (tallStage !== -1) {
+                const bounds = stages[tallStage].getBoundingClientRect();
+                const delta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? room : 1);
+                const nextY = scrollY + Math.max(bounds.top - 76, Math.min(bounds.bottom - window.innerHeight, delta));
+                if (Math.abs(nextY - scrollY) > 2) {
+                    window.scrollTo({ top: nextY, behavior: 'instant' });
+                    return;
+                }
+            }
+
+            const index = tallStage === -1 ? currentStage(stages) : tallStage;
             const nextIndex = Math.min(
                 stages.length - 1,
-                Math.max(0, currentStage(stages) + (event.deltaY > 0 ? 1 : -1)),
+                Math.max(0, index + (event.deltaY > 0 ? 1 : -1)),
             );
             const target = stages[nextIndex];
-            if (!target || target === stages[currentStage(stages)]) return;
+            if (!target || nextIndex === index) return;
 
             locked = true;
             transitionEndsAt = performance.now() + (reducedMotion.matches ? 80 : 900);

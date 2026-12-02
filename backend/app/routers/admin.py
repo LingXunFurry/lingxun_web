@@ -11,6 +11,7 @@ from ..auth import authenticate_admin, change_admin_password, create_access_toke
 from ..config import settings
 from ..database import get_db
 from ..models import AdminAccount, BonusContent, CharacterProfile, FriendLink, GalleryPhoto, Post, PostComment, ScheduleItem, SiteContent, SocialLink, StoryChapter
+from ..site_content import RETIRED_SITE_CONTENT
 from ..schemas import (
     BonusContentIn,
     BonusContentOut,
@@ -129,7 +130,8 @@ def save_homepage_media(payload: HomepageMediaIn, _: str = Depends(require_admin
     for photo in photos:
         photo.is_home_hero = photo.id in payload.hero_ids
         photo.hero_order = payload.hero_ids.index(photo.id) if photo.is_home_hero else 0
-        photo.is_home_portrait = photo.id == payload.portrait_id
+        if "portrait_id" in payload.model_fields_set:
+            photo.is_home_portrait = photo.id == payload.portrait_id
         photo.is_home_gallery = photo.id in payload.gallery_ids
         photo.home_order = payload.gallery_ids.index(photo.id) if photo.is_home_gallery else 0
     marker = db.scalar(select(SiteContent).where(SiteContent.key == 'home.media_managed'))
@@ -432,7 +434,7 @@ async def upload_post_attachments(
 
 @router.get("/site-content", response_model=list[SiteContentOut])
 def admin_list_site_content(_: str = Depends(require_admin), db: Session = Depends(get_db)):
-    query = select(SiteContent).order_by(SiteContent.sort_order.asc(), SiteContent.id.asc())
+    query = select(SiteContent).where(SiteContent.key.not_in(RETIRED_SITE_CONTENT)).order_by(SiteContent.sort_order.asc(), SiteContent.id.asc())
     return db.scalars(query).all()
 
 

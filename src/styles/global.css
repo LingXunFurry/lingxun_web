@@ -155,42 +155,14 @@ img { max-width: 100%; height: auto; }
 
 @media (min-width: 900px) and (pointer: fine) {
     /* The wheel controller owns desktop scene changes; each scene fits below the fixed nav. */
-    .home-page.is-stage-controlled .hero-section {
-        height: 100svh;
-        min-height: 100svh;
-    }
-    .home-page.is-stage-controlled .hero-section__inner {
-        height: 100%;
-        gap: clamp(2rem, 5vw, 5rem);
-        padding-block: clamp(5.5rem, 14svh, 7.5rem) clamp(3rem, 7svh, 4rem);
-    }
-    .home-page.is-stage-controlled .hero-section__portrait {
-        width: min(100%, clamp(15rem, 52svh, 21rem));
-    }
-    .home-page.is-stage-controlled .hero-section__title {
-        font-size: clamp(3.2rem, 11svh, 6.2rem);
-    }
-    .home-page.is-stage-controlled .hero-section__subtitle {
-        margin-top: clamp(0.55rem, 1.5svh, 1rem);
-        font-size: clamp(1.35rem, 3.8svh, 2.25rem);
-    }
-    .home-page.is-stage-controlled .hero-section__body {
-        margin-top: clamp(0.65rem, 1.7svh, 1.1rem);
-        line-height: 1.65;
-    }
-    .home-page.is-stage-controlled .hero-section__actions {
-        margin-top: clamp(0.9rem, 2.4svh, 1.5rem);
-    }
-    .home-page.is-stage-controlled .hero-section__scroll {
-        bottom: 0.65rem;
-    }
-
-    .home-page.is-stage-controlled > section:not(.hero-section):not(.egg-section) {
+    .home-page.is-stage-controlled > section:not(.hero-section, .egg-section, .character-section, .final-section) {
         box-sizing: border-box;
         height: calc(100svh - 76px);
         min-height: calc(100svh - 76px);
         overflow: clip;
     }
+
+    .home-page.is-stage-controlled > .character-section { min-height: calc(100svh - 76px); }
 
     .home-page.is-stage-controlled .character-section,
     .home-page.is-stage-controlled .home-gallery-section,
@@ -202,13 +174,6 @@ img { max-width: 100%; height: auto; }
 
     .home-page.is-stage-controlled .character-section__inner {
         gap: clamp(2rem, 5vw, 5rem);
-    }
-    .home-page.is-stage-controlled .final-section__inner {
-        min-height: 0;
-        max-height: 100%;
-        overflow-y: auto;
-        overscroll-behavior-y: contain;
-        scrollbar-width: thin;
     }
     .home-page.is-stage-controlled .character-section__photo {
         width: min(100%, clamp(17rem, 48svh, 25rem));
@@ -356,8 +321,9 @@ img { max-width: 100%; height: auto; }
     }
 
     .home-page.is-stage-controlled .final-section {
+        min-height: calc(100svh - 76px);
         display: grid;
-        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-rows: 1fr auto;
     }
     .home-page.is-stage-controlled .final-section__inner {
         align-self: center;
@@ -420,9 +386,6 @@ img { max-width: 100%; height: auto; }
     .home-page.is-stage-controlled .note-card { --feed-summary-lines: 1; }
 }
 
-:root[data-theme="light"] .gallery-page,
-:root[data-theme="light"] .friends-page,
-:root[data-theme="light"] .dynamic-post-page,
 :root[data-theme="light"] .article-page { background: var(--ink); color: var(--paper); }
 
 .site-container {
@@ -686,6 +649,15 @@ img { max-width: 100%; height: auto; }
 .button--accent:hover { background: rgba(211, 168, 61, 0.12); }
 .button--quiet { color: var(--paper-muted); }
 .button[disabled] { cursor: wait; opacity: 0.55; transform: none; }
+
+:root[data-theme="light"] .button {
+    background: #fffdf8;
+    border-color: #9d907b;
+    color: #30383c;
+}
+:root[data-theme="light"] .button:hover { background: #f4eee0; border-color: var(--gold); color: #48330d; }
+:root[data-theme="light"] .button--accent { background: #fffdf9; border-color: #978873; color: #3d3327; }
+:root[data-theme="light"] .button--accent:is(:hover, :focus-visible) { background: #f0ede6; border-color: #78664e; color: #302820; }
 
 .meta {
     color: var(--steel-soft);

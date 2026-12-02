@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import '../styles/error-page.css';
+import '../styles/pixel-interior.css';
 import Navbar from './Navbar.astro';
 import TavernGame from './TavernGame.astro';
 const { code = 404 } = Astro.props;
@@ -27,7 +28,7 @@ const [heading, description, reply] = messages[code] || messages[500];
 </head>
 <body>
     <Navbar />
-    <main class="lost-page" data-error-code={code}>
+    <main class="lost-page pixel-interior" data-error-code={code}>
         <div class="site-container lost-page__inner">
             <div class="lost-page__folio"><span>凌巽的酒馆</span><span>{code === 404 ? '此处没有这块门牌' : '暂时不能推门'}</span></div>
             <section class="lost-page__story" aria-labelledby="lost-title">

@@ -1,6 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SceneOrnament from '../components/SceneOrnament.astro';
+import InteriorTitleCard from '../components/InteriorTitleCard.astro';
 
 const friendsData = [
     { id: '寒曜', avatar: 'https://lingxun.me/logo.png', url: 'https://hanyao.me/', comment: '站主的对象，一只银白色的小狼（头像暂时用本龙的代替）' },
@@ -12,33 +12,35 @@ const friendsData = [
 ---
 
 <Layout title="同行者名册 | 凌巽的酒馆" titleKey="site.friends_title">
-    <main class="friends-page" aria-labelledby="friends-title">
-        <SceneOrnament kind="guest" />
-        <header class="site-container friends-page__header" data-reveal>
+    <main class="friends-page pixel-interior" aria-labelledby="friends-title">
+        <InteriorTitleCard class="site-container friends-page__header" scene="friends">
             <div class="eyebrow">同行者名册 / Fellow Travellers</div>
             <h1 id="friends-title" class="section-title">酒馆里的<em>常客</em></h1>
             <p class="section-copy">旅途中遇见的人，会在这本名册里留下一行介绍。可以点开名片，去他们的地方坐坐。</p>
-        </header>
+        </InteriorTitleCard>
 
         <section class="site-container friends-page__list" aria-live="polite">
             <div id="friends-list" class="friends-grid" data-public-pending aria-busy="true" data-reveal style="--reveal-delay: 120ms">
                 {friendsData.map((friend, index) => (
-                    <a href={friend.url || undefined} target={friend.url ? '_blank' : undefined} rel={friend.url ? 'noopener noreferrer' : undefined} class={`friend-card paper-card ${index % 3 === 1 ? 'friend-card--offset' : ''}`}>
+                    <a href={friend.url || undefined} target={friend.url ? '_blank' : undefined} rel={friend.url ? 'noopener noreferrer' : undefined} class="friend-card paper-card">
                         <div class="friend-card__head">
                             <div class="friend-card__avatar">
-                                {friend.avatar ? <img src={friend.avatar} alt={friend.id} loading="lazy" decoding="async" /> : <span>{friend.id.slice(0, 1)}</span>}
+                                <span aria-hidden="true">{friend.id.slice(0, 1)}</span>
+                                {friend.avatar && <img src={friend.avatar} alt="" loading="lazy" decoding="async" />}
                             </div>
-                            <div class="friend-card__identity"><h2>{friend.id}</h2><span class="meta">同行记录 / {String(index + 1).padStart(2, '0')}</span></div>
-                            <span class="friend-card__arrow" aria-hidden="true">↗</span>
+                            {friend.url && <span class="friend-card__arrow" aria-hidden="true">↗</span>}
                         </div>
-                        <div class="friend-card__note"><span class="meta">名册批注</span><p>{friend.comment}</p></div>
+                        <div class="friend-card__details">
+                            <div class="friend-card__identity"><h2>{friend.id}</h2><span class="meta">同行记录 / {String(index + 1).padStart(2, '0')}</span></div>
+                            <div class="friend-card__note"><span class="meta">名册批注</span><p>{friend.comment}</p></div>
+                        </div>
                     </a>
                 ))}
             </div>
             <div id="friends-empty" class="friends-state hidden">暂时没有公开的同行者名片。</div>
         </section>
 
-        <footer class="site-container friends-page__footer" data-reveal style="--reveal-delay: 220ms">
+        <footer class="site-container friends-page__footer">
             <span class="meta">FELLOW TRAVELLERS / 旅途中相遇</span>
             <a href="/" class="button button--quiet"><span aria-hidden="true">←</span> 返回首页</a>
         </footer>
@@ -75,22 +77,25 @@ const friendsData = [
         }
         await loadSiteContent();
         list.innerHTML = friends.map(renderFriendCard).join('');
+        list.querySelectorAll('img').forEach(img => img.addEventListener('error', () => img.remove(), { once: true }));
     };
     initPublicContent('#friends-list', initFriendsPage);
 
     function renderFriendCard(friend: FriendLink, index: number) {
         const linkAttributes = friend.url ? `href="${escapeHtml(friend.url)}" target="_blank" rel="noopener noreferrer"` : '';
         const avatar = friend.avatar_url
-            ? `<img src="${escapeHtml(friend.avatar_url)}" alt="${escapeHtml(friend.display_id)}" loading="lazy" decoding="async" />`
-            : `<span>${escapeHtml(friend.display_id.slice(0, 1) || '?')}</span>`;
+            ? `<img src="${escapeHtml(friend.avatar_url)}" alt="" loading="lazy" decoding="async" />`
+            : '';
         return `
-            <a ${linkAttributes} class="friend-card paper-card ${index % 3 === 1 ? 'friend-card--offset' : ''}">
+            <a ${linkAttributes} class="friend-card paper-card">
                 <div class="friend-card__head">
-                    <div class="friend-card__avatar">${avatar}</div>
-                    <div class="friend-card__identity"><h2>${escapeHtml(friend.display_id)}</h2><span class="meta">${escapeHtml(siteText('friends.record', '同行记录'))} / ${String(index + 1).padStart(2, '0')}</span></div>
-                    <span class="friend-card__arrow" aria-hidden="true">↗</span>
+                    <div class="friend-card__avatar"><span aria-hidden="true">${escapeHtml(friend.display_id.slice(0, 1) || '?')}</span>${avatar}</div>
+                    ${friend.url ? '<span class="friend-card__arrow" aria-hidden="true">↗</span>' : ''}
                 </div>
-                <div class="friend-card__note"><span class="meta">名册批注</span><p>${escapeHtml(friend.comment)}</p></div>
+                <div class="friend-card__details">
+                    <div class="friend-card__identity"><h2>${escapeHtml(friend.display_id)}</h2><span class="meta">${escapeHtml(siteText('friends.record', '同行记录'))} / ${String(index + 1).padStart(2, '0')}</span></div>
+                    <div class="friend-card__note"><span class="meta">名册批注</span><p>${escapeHtml(friend.comment)}</p></div>
+                </div>
             </a>
         `;
     }
@@ -102,17 +107,18 @@ const friendsData = [
     .friends-page__header .section-title { margin-top: 1rem; color: var(--paper); }
     .friends-page__header .section-title em { color: var(--steel); }
     .friends-page__header .section-copy { color: var(--paper-muted); }
-    .friends-page__list { margin-top: 3rem; }
-    .friends-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; min-width: 0; width: 100%; max-width: 100%; }
-    .friend-card { display: block; min-width: 0; width: 100%; max-width: 100%; padding: 1.25rem; color: var(--paper); background: var(--surface-paper); overflow-wrap: break-word; overflow-wrap: anywhere; }
-    .friend-card--offset { margin-top: 2rem; }
-    .friend-card__head { display: flex; align-items: center; gap: 0.85rem; min-width: 0; }
-    .friend-card__avatar { display: grid; flex: 0 0 3.4rem; place-items: center; width: 3.4rem; height: 3.4rem; overflow: hidden; border: 1px solid rgba(11, 13, 16, 0.25); background: var(--ink-blue); color: var(--gold); font-family: var(--font-serif); font-size: 1.45rem; }
+    .friends-page__list { margin-top: 1.8rem; }
+    .friends-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; min-width: 0; }
+    .friend-card { display: block; min-width: 0; overflow: hidden; color: var(--paper); overflow-wrap: anywhere; }
+    .friend-card__head { position: relative; display: grid; min-height: 7.75rem; place-items: center; padding: 1rem; border-bottom: 1px solid var(--line); background: var(--ink-blue); }
+    .friend-card__avatar { display: grid; place-items: center; width: 5rem; aspect-ratio: 1; overflow: hidden; border: 1px solid var(--line); background: var(--ink-soft); color: var(--gold); font-family: var(--font-serif); font-size: 1.65rem; }
+    .friend-card__avatar > * { grid-area: 1 / 1; }
     .friend-card__avatar img { width: 100%; height: 100%; object-fit: cover; }
-    .friend-card__identity { min-width: 0; max-width: 100%; flex: 1; }
+    .friend-card__details { padding: 1rem 1.15rem; }
+    .friend-card__identity { min-width: 0; max-width: 100%; }
     .friend-card__identity h2 { margin: 0; overflow: hidden; color: var(--paper); font-family: var(--font-serif); font-size: 1.35rem; text-overflow: ellipsis; white-space: nowrap; }
     .friend-card .meta { color: var(--steel-soft); }
-    .friend-card__arrow { flex: 0 0 auto; color: var(--red); font-size: 1.2rem; transition: transform 180ms ease, color 180ms ease; }
+    .friend-card__arrow { position: absolute; inset: .55rem .9rem auto auto; color: var(--red); font-size: 1.2rem; transition: transform 180ms ease, color 180ms ease; }
     .friend-card:hover .friend-card__arrow { color: var(--gold); transform: translate(2px, -2px); }
     .friend-card__note { min-width: 0; max-width: 100%; margin-top: 1.25rem; padding-top: 0.85rem; border-top: 1px solid var(--line); }
     .friend-card__note p { max-width: 100%; margin: 0.45rem 0 0; color: var(--paper-muted); font-size: 0.92rem; line-height: 1.75; white-space: normal; overflow-wrap: break-word; overflow-wrap: anywhere; }
@@ -120,11 +126,15 @@ const friendsData = [
     .friends-page__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; }
     .friends-page .button--quiet { color: var(--paper-muted); }
 
-    @media (max-width: 980px) { .friends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .friend-card--offset { margin-top: 0; } }
+    @media (max-width: 980px) { .friends-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 620px) {
         .friends-page { padding-top: 7.5rem; }
-        .friends-grid { grid-template-columns: minmax(0, 1fr); }
-        .friend-card__identity h2 { white-space: normal; overflow-wrap: break-word; overflow-wrap: anywhere; line-height: 1.35; }
+        .friends-grid { gap: .65rem; }
+        .friend-card__head { min-height: 5.5rem; padding: .75rem; }
+        .friend-card__avatar { width: 3.75rem; }
+        .friend-card__details { padding: .65rem; }
+        .friend-card__identity h2 { white-space: normal; overflow-wrap: anywhere; font-size: 1.1rem; line-height: 1.35; }
+        .friend-card__note { margin-top: .75rem; padding-top: .6rem; }
         .friends-page__footer { align-items: flex-start; flex-direction: column; }
     }
 </style>
